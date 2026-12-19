@@ -46,6 +46,8 @@ Production 2.1.0 exposes seven read-only simulation tools through [Forge MCP](ht
 5. Let a human review proposed corrections individually. Rerun the same suite against the combined changes. Show fixed, remaining, new and unverified outcomes. Save each distinct failure as a reusable regression scenario. Let judges change a policy or event count and obtain fresh results.
 6. Demonstrate a real protected Jira action separately from simulation. Five deliveries for one independently approved request should yield one ticket and four recorded suppressions. Show the Jira link and operation history. A different request must still succeed.
 
+On the first live lookup Jira may request consent again. On 2.1.0 the non-admin account needed to grant access and reload the app before tracing FPAY-6 and FPAY-15 successfully. Never retry a write to resolve a consent timeout. Inspect history first.
+
 ## Product commitments
 
 - **Simulation Studio** visualizes paths, compares versions and checks missing approvals, self-approval, unreachable states, unintended dead ends and repeatable cycles. Distinguish a suspected loop from a proven one.

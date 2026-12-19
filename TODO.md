@@ -11,6 +11,8 @@ Update this file whenever work changes. Mark a box complete only after its accep
 
 ## Expanded release checks
 
+- [x] Rechecked production 2.1.0 with the separate account on the original site. Browse allowed, both admin permissions denied. After granting Jira access and reloading, FPAY-6 and the FPAY-15 → FPAY-16 → FPAY-17 trace worked. No policy administrator marker or saved terms appeared and Save was disabled. No unauthorized write was attempted. Staging also loaded the new race control.
+
 - [x] ContextVault local concept checks, audience preview and UI passed. Added opt-in semantic review, bounded two-hop tracing and Graph dependency roles. Server results still need live validation.
 
 - [x] Local race ordering and workflow branch checks passed on Node 24. Two deliveries yield six legal read/write orders, four with duplicates. Five yield 113,400. Studio can isolate exported rules and show observed checks.
