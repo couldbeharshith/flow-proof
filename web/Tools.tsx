@@ -2,6 +2,7 @@ import { useState } from "react";
 import { invoke } from "./main";
 type Receipt = { state: string; key?: string; at?: number };
 export function Live() {
+  const [defer, setDefer] = useState(false);
   const [project, changeProject] = useState(""),
     [restricted, restrict] = useState(false);
   const [confirming, confirmWrite] = useState(false);
@@ -25,11 +26,20 @@ export function Live() {
         );
       } else if (write) {
         const results = await Promise.allSettled(
-          Array.from({ length: 5 }, () => invoke<Receipt>("protect", { key })),
+          Array.from({ length: 5 }, () =>
+            invoke<Receipt>("protect", { key, defer }),
+          ),
         );
         record(
           results.map((r) =>
-            r.status === "fulfilled" ? r.value : { state: String(r.reason) },
+            r.status === "fulfilled"
+              ? r.value
+              : {
+                  state: String(r.reason).replace(
+                    /^.*invoking the function - /,
+                    "",
+                  ),
+                },
           ),
         );
         show("Five attempts · " + key);
@@ -124,6 +134,20 @@ export function Live() {
       </button>
       {confirming ? (
         <>
+          <label>
+            <input
+              type="checkbox"
+              checked={defer}
+              onChange={(e) => setDefer(e.target.checked)}
+            />
+            Defer confirmation to exercise recovery
+          </label>
+          {defer && (
+            <p>
+              Jira will still create the task. Use history to recover its key
+              without resending the request.
+            </p>
+          )}
           <p>
             Send five live attempts to create one demo Task in the source
             project for {key}?
@@ -138,9 +162,29 @@ export function Live() {
           Create protected demo task
         </button>
       )}
-      <p>{message}</p>
+      <p aria-live="polite">{message}</p>
+      {message.startsWith("Five attempts") && (
+        <div className="attempts">
+          {[
+            "Created",
+            "Suppressed",
+            "Blocked",
+            "Unverified",
+            "Confirmation deferred",
+            "Uncertain",
+            "Failed",
+          ].map((s) => {
+            const total = receipts.filter((r) => r.state.startsWith(s)).length;
+            return total > 0 ? (
+              <b key={s}>
+                {total} {s.toLowerCase()}
+              </b>
+            ) : null;
+          })}
+        </div>
+      )}
       {receipts.map((r, i) => (
-        <div key={i}>
+        <div key={i} className="attempt">
           {r.at ? new Date(r.at).toLocaleString() : i + 1} · {r.state}
           {r.key && (
             <button

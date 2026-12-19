@@ -291,7 +291,7 @@ resolver.define("sampleRequest", async ({ payload, context }) => {
   );
   return r.key;
 });
-async function protect(key: string, history = false) {
+async function protect(key: string, history = false, defer = false) {
   if (!/^[A-Z][A-Z0-9_]+-\d+$/.test(key)) throw Error("Invalid issue key");
   const jira = api.asUser();
   const issue = await json(
@@ -310,7 +310,10 @@ async function protect(key: string, history = false) {
       .getMany<Receipt>();
     const attempts = result.results.map((item) => item.value);
     const current = await kvs.get<Receipt>(id);
-    if (current && ["Pending", "Uncertain"].includes(current.state)) {
+    if (
+      current &&
+      ["Pending", "Uncertain", "Confirmation deferred"].includes(current.state)
+    ) {
       const matches = await json(
         await jira.requestJira(route`/rest/api/3/search/jql`, {
           method: "POST",
@@ -359,9 +362,10 @@ async function protect(key: string, history = false) {
     !f.reporter?.accountId ||
     f.assignee.accountId === f.reporter.accountId
   )
-    throw Error(
-      "Use a completed flowproof-demo issue with a separate assignee and reporter.",
-    );
+    return log({
+      state:
+        "Blocked · Require a completed demo request and independent reviewer",
+    });
   const changes = await json(
     await jira.requestJira(
       route`/rest/api/3/issue/${issue.id}/changelog?maxResults=100`,
@@ -381,9 +385,25 @@ async function protect(key: string, history = false) {
         item.to === f.status.id,
     )
   ) {
-    throw Error(
-      "Unverified approval. The assigned reviewer must complete this demo issue with a visible transition in a history of at most 100 changes.",
-    );
+    return log({
+      state: "Unverified · No independent completion in the first 100 changes",
+    });
+  }
+  if (
+    changes.values
+      .slice(changes.values.indexOf(approval) + 1)
+      .some((event: any) =>
+        event.items.some((item: any) =>
+          ["reporter", "assignee", "description", "summary", "labels"].includes(
+            item.fieldId ?? item.field,
+          ),
+        ),
+      )
+  ) {
+    return log({
+      state:
+        "Blocked · Request changed since approval. Reopen for a new review.",
+    });
   }
   const assessment = assess(
     f,
@@ -423,7 +443,9 @@ async function protect(key: string, history = false) {
       }),
     });
     receipt = response.ok
-      ? { state: "Created", key: (await response.json()).key }
+      ? defer
+        ? { state: "Confirmation deferred" }
+        : { state: "Created", key: (await response.json()).key }
       : {
           state:
             response.status >= 500
@@ -437,10 +459,23 @@ async function protect(key: string, history = false) {
   return log(receipt);
 }
 resolver.define("history", ({ payload }) => protect(payload.key, true));
-resolver.define("protect", ({ payload }) => protect(payload.key));
+resolver.define("protect", ({ payload }) =>
+  protect(payload.key, false, payload.defer === true),
+);
 export const handler = resolver.getDefinitions();
-export const processPayment = async ({ issueKey }: { issueKey: string }) =>
-  protect(issueKey);
+export const processPayment = async ({ issueKey }: { issueKey: string }) => {
+  const receipt = await protect(issueKey);
+  if (
+    Array.isArray(receipt) ||
+    !["Created", "Suppressed · Created", "Suppressed · Reconciled"].includes(
+      receipt.state,
+    )
+  )
+    throw Error(
+      "FlowProof did not confirm processing. Check the operation history.",
+    );
+  return receipt;
+};
 export async function investigate(input: {
   runId?: string;
   burst?: number;
