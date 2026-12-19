@@ -5,15 +5,17 @@ const id = readFileSync("manifest.yml", "utf8").match(
   /ecosystem::app\/([a-f0-9-]+)/,
 )?.[1];
 const origin = "https://one-atlas-w4m7c.atlassian.net";
+const environment = process.argv.includes("--staging")
+  ? "233035d9-32c3-469c-bc58-d8fcae26a343"
+  : "af024019-6a64-4063-8e97-e77f2f888512";
 const browser = await chromium.launch({ channel: "chrome", headless: false });
 try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 980 },
   });
-  await page.goto(
-    origin + "/jira/apps/" + id + "/af024019-6a64-4063-8e97-e77f2f888512",
-    { waitUntil: "domcontentloaded" },
-  );
+  await page.goto(origin + "/jira/apps/" + id + "/" + environment, {
+    waitUntil: "domcontentloaded",
+  });
   console.log(
     process.argv.includes("--create-demo")
       ? "Sign in to create a fictional review request and processing task in FPAY."

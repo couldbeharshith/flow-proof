@@ -15,6 +15,10 @@ The canonical repository is [couldbeharshith/flow-proof](https://github.com/coul
 
 ## Verification on each machine
 
+See the judge walkthrough and bonus prerequisites in [TODO.md](TODO.md). The local demo video is intentionally excluded from Git pending publication approval. Preserve the difference between a development or staging installation and a shareable production link.
+
+Run `node tests/jira.mts --staging` against [staging](https://one-atlas-w4m7c.atlassian.net/jira/apps/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6/233035d9-32c3-469c-bc58-d8fcae26a343). Staging and development share the Jira project but have separate Forge storage. Never process the same source from two installations. Conditional operation locks are per installation. The existing manual FPAY rule targets development.
+
 Use `fnm use 24` with the installed runtime. Run `bun test` for model and mocked Forge checks, `bun run test:ui` with local Chrome for desktop, Jira-width and phone layouts, and `node tests/jira.mts` for an interactive sign-in and read-only Jira checks. The live check writes sanitized regression settings to the signed-in user's library. It depends on the existing FPAY demo fixtures. Never commit a token, authorization link or browser profile.
 
 Use `node tests/jira.mts --create-demo` only when authorized to create new fictional Jira work. It creates a request, waits for the tester to approve it in Jira, runs five competing attempts with deferred confirmation, reconciles the task and checks five retries. If indexing lags, verify the label and history before doing anything else. Deferred confirmation deliberately omits the first saved ticket key. It is a recovery drill, not a real network failure.
