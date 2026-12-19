@@ -15,6 +15,8 @@ The canonical repository is [couldbeharshith/flow-proof](https://github.com/coul
 
 ## Verification on each machine
 
+Production 2.0.0 is installed on the FPAY site. Use `bun tests/jira.mts --production` for a smoke test. Retrieve the current Jira link from [Distribution](https://developer.atlassian.com/console/myapps/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6/manage/distribution). Copy it without regenerating it. Keep the signed link private. Update [PRIVACY.md](PRIVACY.md) if data use changes. The owner approved production and judge sharing only. Do not submit to Marketplace or Devpost or publish the video without separate approval.
+
 See the judge walkthrough and bonus prerequisites in [TODO.md](TODO.md). The local demo video is intentionally excluded from Git pending publication approval. Preserve the difference between a development or staging installation and a shareable production link.
 
 Run `node tests/jira.mts --staging` against [staging](https://one-atlas-w4m7c.atlassian.net/jira/apps/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6/233035d9-32c3-469c-bc58-d8fcae26a343). Staging and development share the Jira project but have separate Forge storage. Never process the same source from two installations. Conditional operation locks are per installation. The existing manual FPAY rule targets development.

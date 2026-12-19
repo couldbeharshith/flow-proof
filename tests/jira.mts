@@ -5,7 +5,9 @@ const id = readFileSync("manifest.yml", "utf8").match(
   /ecosystem::app\/([a-f0-9-]+)/,
 )?.[1];
 const origin = "https://one-atlas-w4m7c.atlassian.net";
-const environment = process.argv.includes("--staging")
+const environment = process.argv.includes("--production")
+  ? "9f929433-3062-431c-a4e0-20a6c9983e15"
+  : process.argv.includes("--staging")
   ? "233035d9-32c3-469c-bc58-d8fcae26a343"
   : "af024019-6a64-4063-8e97-e77f2f888512";
 const browser = await chromium.launch({ channel: "chrome", headless: false });
