@@ -1,4 +1,5 @@
 import { Vault } from "./Vault";
+import { Comparison } from "./Comparison";
 import { snapshot } from "../src/evidence";
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -512,10 +513,10 @@ function App() {
             </section>
           </div>
         )}
-        {page === 0 && (
+        <div hidden={page !== 0}>
           <div className="columns">
             <section>
-              <h2>Regression comparison</h2>
+              <h2>Guard impact</h2>
               {summary}
               {findings}
               <p>
@@ -524,17 +525,33 @@ function App() {
                     .length
                 }{" "}
                 fixed · {after.failed} remaining ·{" "}
-                {
-                  after.failures.filter((v, i) => v && !before.failures[i])
-                    .length
-                }{" "}
-                new
+                {cases.length - before.failed} initially clear
               </p>
               {controls}
             </section>
             <Live />
           </div>
-        )}
+          <Comparison
+            settings={settings}
+            cases={cases}
+            mask={mask}
+            failures={after.failures}
+            replay={(index) => {
+              choose(index);
+              branch(0);
+              play(false);
+              seek(
+                Math.max(
+                  0,
+                  replay(cases[index], settings, 0).findIndex(
+                    (s) => s.fail !== undefined,
+                  ),
+                ),
+              );
+              go(2);
+            }}
+          />
+        </div>
         <div hidden={page !== 1}>
           <div className="columns">
             <section>

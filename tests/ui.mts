@@ -32,6 +32,20 @@ try {
     await click("Fork at event 2");
     await click("Overview");
     await check();
+    await click("Pin current guards");
+    await page.getByLabel("Deduplicate by request").uncheck();
+    await page.getByRole("button", { name: /^New [1-9]/ }).click();
+    await page.locator(".record").first().click();
+    assert.deepEqual(await page.locator(".node.now b").allTextContents(), [
+      "Ticket created",
+      "Ticket created",
+    ]);
+    await page.locator("aside").getByLabel("Deduplicate by request").check();
+    await page.getByText(/First divergence at event/).waitFor();
+    assert.deepEqual(await page.locator(".node.now b").allTextContents(), [
+      "Ticket created",
+      "Duplicate suppressed",
+    ]);
     await click("Simulation Studio");
     await check();
     await page.getByLabel("Replay seed").fill("29");

@@ -38,7 +38,7 @@ try {
     .selectOption({ label: "In Progress" });
   await frame.getByText("Potential bypass", { exact: true }).waitFor();
   await click("Run imported paths");
-  await frame.getByRole("button", { name: /Approval bypass/ }).click();
+  await frame.getByRole("button", { name: /^Approval bypass/ }).click();
   await frame.getByText("Approval status skipped").first().waitFor();
   await click("Overview");
   await frame.getByPlaceholder("PAY-123").fill("FPAY-2");
