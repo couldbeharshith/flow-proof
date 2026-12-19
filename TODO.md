@@ -15,7 +15,7 @@ Update this file whenever work changes. Mark a box complete only after its accep
 - [x] Development 2.4.0 created FPAY-4 once for FPAY-3, blocked all five restricted FPAY-5 attempts and suppressed five retries for FPAY-1.
 - [x] Development 2.6.0 returned FPAY-1 for FPAY-2 via Teamwork Graph IDs with Jira status, owner and link direction. The live schema rejects title and the kinds filter.
 - [x] External OAuth MCP client listed only investigate-payment_development and returned the PAY-6 trace. External exposure is enabled for this demo installation.
-- [ ] Execute the protected Jira Automation action and check the audit log.
+- [x] Jira Automation created FPAY-8 from FPAY-7 in 2.95s. Audit e7bfbc8d-3d48-4886-9ef2-336ddef2d427 reported Success. Manual flow named FlowProof · Process reviewed payment.
 - [ ] Verify permission failures, duplicate history, uncertain outcomes, fresh-install onboarding and regression persistence.
 
 ## Product and release

@@ -8,5 +8,5 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "web/*.tsx"]
+  "include": ["src", "web/*.tsx", "automation/*.ts"]
 }

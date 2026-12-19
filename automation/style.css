@@ -1,0 +1,12 @@
+body {
+  font: 14px/1.5 system-ui;
+  color: #414a5c;
+}
+button {
+  background: #5744db;
+  color: white;
+  padding: 9px 14px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
