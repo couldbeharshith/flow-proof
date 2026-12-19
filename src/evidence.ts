@@ -64,8 +64,12 @@ export function assess(
       ? "Restricted label"
       : matches.includes("pricing mechanics")
         ? "Pricing mechanics"
-        : matches.length
-          ? "Registered concept"
-          : "No known match",
+        : matches.includes("payment instructions")
+          ? "Payment instructions"
+          : matches.includes("unannounced plans")
+            ? "Unannounced plans"
+            : matches.length
+              ? "Registered concept"
+              : "No known match",
   };
 }

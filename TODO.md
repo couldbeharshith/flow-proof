@@ -11,6 +11,8 @@ Update this file whenever work changes. Mark a box complete only after its accep
 
 ## Expanded release checks
 
+- [x] ContextVault local concept checks, audience preview and UI passed. Added opt-in semantic review, bounded two-hop tracing and Graph dependency roles. Server results still need live validation.
+
 - [x] Local race ordering and workflow branch checks passed on Node 24. Two deliveries yield six legal read/write orders, four with duplicates. Five yield 113,400. Studio can isolate exported rules and show observed checks.
 - [ ] Verify enhanced replay, Studio, ContextVault, dependency evidence and expanded agent tools after deployment.
 - [ ] Recut private video against the expanded release after live verification.

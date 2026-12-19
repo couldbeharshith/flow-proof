@@ -10,6 +10,8 @@ FlowProof tests workflows and protects selected Jira actions. Use fictional reco
 - When you inspect Jira items or run protected actions, FlowProof may read project and issue identifiers, summaries, descriptions, links, permissions, assignment, reporter and transition history, including account identifiers and display names. These checks support approval verification, disclosure detection, duplicate prevention and recovery. Teamwork Graph helps identify related items.
 - Review requests and processing tasks created through the app or configured automation are Jira records. Their visibility, history and retention follow your Jira settings.
 
+The optional semantic review sends the fictional example you enter (up to 800 characters) and selected audience and recipient to Rovo when you choose to send it. Keep real customer data out of this field. Jira disclosure analysis separately follows up to ten visible linked issues across two hops.
+
 ## Storage and sharing
 
 FlowProof uses Atlassian Forge storage scoped to the installation. Saved simulation settings are keyed by Atlassian account ID. Project policy terms, operation identifiers, outcomes, issue references and attempt history support repeat checks and audit. These persistent records have no automatic expiry in the app. Shared simulation references have a 60-minute time to live. Keep them private. The app does not save raw Jira descriptions in its operation receipts.

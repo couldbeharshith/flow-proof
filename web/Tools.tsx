@@ -1,7 +1,16 @@
 import { useState } from "react";
 import { invoke } from "./main";
 type Receipt = { state: string; key?: string; at?: number };
+type Dependency = {
+  key: string;
+  relation: string;
+  status: string;
+  owner: string;
+  project: string;
+  complete: boolean;
+};
 export function Live() {
+  const [dependencies, display] = useState<Dependency[]>([]);
   const [defer, setDefer] = useState(false);
   const [project, changeProject] = useState(""),
     [restricted, restrict] = useState(false);
@@ -13,6 +22,7 @@ export function Live() {
   async function action(write: boolean | "history") {
     confirmWrite(false);
     wait(true);
+    display([]);
     show("Connecting to Jira…");
     record([]);
     try {
@@ -44,8 +54,16 @@ export function Live() {
         );
         show("Five attempts · " + key);
       } else {
-        const items = await invoke<string[]>("graph", { key });
-        show(items.join(" · ") || "No visible parents or blockers.");
+        const items = await invoke<Dependency[]>("graph", { key });
+        display(items);
+        const open = items.filter(
+          (i) => i.relation === "Blocked by" && !i.complete,
+        ).length;
+        show(
+          items.length
+            ? "Teamwork Graph · " + open + " open blockers in visible results"
+            : "No related items returned. Indexing and access may limit results.",
+        );
       }
     } catch (e) {
       show(String(e));
@@ -116,6 +134,7 @@ export function Live() {
           disabled={busy}
           onChange={(e) => {
             confirmWrite(false);
+            display([]);
             set(e.target.value.toUpperCase());
             record([]);
             show("");
@@ -163,6 +182,22 @@ export function Live() {
         </button>
       )}
       <p aria-live="polite">{message}</p>
+      {dependencies.map((item) => (
+        <div className="dependency" key={item.key}>
+          <small>
+            {key} → {item.relation} · {item.project}
+          </small>
+          <button
+            onClick={async () => {
+              const { router } = await import("@forge/bridge");
+              await router.open("/browse/" + item.key);
+            }}
+          >
+            {item.key} · {item.status}
+          </button>
+          <span>{item.owner}</span>
+        </div>
+      ))}
       {message.startsWith("Five attempts") && (
         <div className="attempts">
           {[

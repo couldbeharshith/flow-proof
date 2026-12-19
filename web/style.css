@@ -11,6 +11,22 @@
   --purple: #5744db;
   --muted: #656e83;
 }
+.dependency {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  border-left: 3px solid var(--purple);
+  padding: 8px 12px;
+  align-items: center;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.dependency small {
+  grid-column: 1/-1;
+}
+.dependency button {
+  justify-self: start;
+}
 .interleave {
   border-top: 1px solid var(--line);
   margin-top: 16px;

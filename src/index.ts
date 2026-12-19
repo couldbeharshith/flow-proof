@@ -123,26 +123,33 @@ resolver.define("graph", async ({ payload, context }) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         jql: "id in (" + ids.join(",") + ")",
-        fields: ["assignee", "status"],
+        fields: ["assignee", "status", "project", "issuelinks"],
       }),
     }),
   );
-  return related.issues
-    .filter(
-      (i: any) =>
-        issue.fields.parent?.key === i.key ||
-        issue.fields.issuelinks?.some(
-          (link: any) =>
-            link.inwardIssue?.key === i.key && link.type.name === "Blocks",
-        ),
-    )
-    .map((i: any) =>
-      [
-        i.key,
-        i.fields.status.name,
-        i.fields.assignee?.displayName ?? "Unassigned",
-      ].join(" · "),
+  return related.issues.map((i: any) => {
+    const edge = issue.fields.issuelinks?.find(
+      (l: any) =>
+        l.type.name === "Blocks" &&
+        [l.inwardIssue?.key, l.outwardIssue?.key].includes(i.key),
     );
+    const relation =
+      issue.fields.parent?.key === i.key
+        ? "Parent"
+        : edge?.inwardIssue
+          ? "Blocked by"
+          : edge?.outwardIssue
+            ? "Blocks"
+            : "Related";
+    return {
+      key: i.key,
+      relation,
+      owner: i.fields.assignee?.displayName ?? "Unassigned",
+      status: i.fields.status.name,
+      complete: i.fields.status.statusCategory?.key === "done",
+      project: i.fields.project?.key,
+    };
+  });
 });
 type Receipt = { state: string; key?: string };
 resolver.define("audit", async ({ payload }) => {
@@ -198,31 +205,56 @@ resolver.define("audit", async ({ payload }) => {
     .filter(Boolean);
   if (!keys.length) paths.push("No visible direct links.");
   if (keys.length > 10) paths.push("Additional links unverified.");
-  const links = await Promise.all(
-    keys.slice(0, 10).map(async (link) => {
-      try {
-        const target = await json(
-          await jira.requestJira(
-            route`/rest/api/3/issue/${link}?fields=summary,description,labels,project`,
-          ),
-        );
-        const other = assess(target.fields, policy);
-        return (
-          issue.key +
-          " → " +
-          link +
-          " · " +
-          (id === target.fields.project.id
-            ? "Same project"
-            : "Cross-project audience unverified") +
-          " · " +
-          other.reason
-        );
-      } catch {
-        return "Linked item unavailable · unverified";
-      }
-    }),
-  );
+  const seen = new Set([issue.key, ...keys]);
+  const direct = keys.slice(0, 10).map((link) => ({ link, path: issue.key }));
+  async function trace(batch: typeof direct) {
+    return Promise.all(
+      batch.map(async ({ link, path }) => {
+        try {
+          const target = await json(
+            await jira.requestJira(
+              route`/rest/api/3/issue/${link}?fields=summary,description,labels,project,issuelinks`,
+            ),
+          );
+          const other = assess(target.fields, policy);
+          const chain = path + " → " + link;
+          const next: string[] = (target.fields.issuelinks ?? [])
+            .map((l: any) => (l.outwardIssue ?? l.inwardIssue)?.key)
+            .filter(Boolean);
+          return {
+            chain,
+            next,
+            label:
+              chain +
+              " · " +
+              (id === target.fields.project.id
+                ? "Same project"
+                : "Cross-project audience unverified") +
+              " · " +
+              other.reason,
+          };
+        } catch {
+          return {
+            chain: path,
+            next: [],
+            label: "Linked item unavailable · unverified",
+          };
+        }
+      }),
+    );
+  }
+  const first = await trace(direct);
+  const next: typeof direct = [];
+  for (const item of first)
+    for (const link of item.next) {
+      if (seen.has(link)) continue;
+      seen.add(link);
+      next.push({ link, path: item.chain });
+    }
+  const second = await trace(next.slice(0, 10 - direct.length));
+  const links = [...first, ...second].map((item) => item.label);
+  if (next.length + direct.length > 10)
+    links.push("Additional paths unverified");
   return { paths: [...paths, ...links], ...(admin ? { policy } : {}) };
 });
 resolver.define("library", async ({ context, payload }) => {

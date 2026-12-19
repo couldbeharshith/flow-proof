@@ -2,6 +2,22 @@ import { test, expect } from "bun:test";
 import { generate, run, sample, replay, classify, inspect } from "../src/model";
 import { paths, automation } from "../src/import";
 import { compareSchedules } from "../src/race";
+import { preview, concepts } from "../src/context";
+test("indirect pricing, destination and safe replacement", () => {
+  expect(
+    concepts("We retain more for every transfer above the limit"),
+  ).toContain("pricing mechanics");
+  expect(concepts("The beneficiary changed their bank details")).toContain(
+    "payment instructions",
+  );
+  expect(concepts("Unreleased product rollout")).toContain("unannounced plans");
+  expect(preview("unknown secret", [], "Finance", "Vendor").text).not.toContain(
+    "secret",
+  );
+  expect(preview("inside", ["private"], "Finance", "Finance").text).toBe(
+    "inside",
+  );
+});
 
 test("counts legal read-write interleavings and separates rule effects", () => {
   const two = compareSchedules(2);

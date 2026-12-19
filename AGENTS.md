@@ -52,6 +52,8 @@ The demo installation exposes one read-only tool through [Forge MCP](https://mcp
 - **Rovo Investigator** answers why a run failed, what could leave a project, what changes under 100 simultaneous requests and which corrections suffice. Cite trace steps and policies. Run proposed fixes before claiming results. Deterministic checks decide outcomes and permissions. Require explicit human approval for changes.
 - Keep Overview, Simulation Studio, Time Travel, Security Center and Rovo Investigator connected to the same run. Preserve selection across views. Handle empty, loading, partial access and failure states. Label simulation, observed Jira activity and AI suggestions distinctly. Protection applies only to actions routed through FlowProof.
 
+ContextVault uses source policy for up to ten visible linked items across two hops. The local preview models audiences. Only the explicit semantic review button sends fictional text to Rovo. Never pass live source descriptions. Teamwork Graph relations are enriched with Jira status, project and assignee under user permissions. Project names do not prove team membership.
+
 ## Delivery order and competition gates
 
 1. Prioritize a judge-installable Forge app for Jira and the complete experience above. No scripted findings, invented metrics or dependencies on the author's site. Provide a repeatable fictional example on fresh installs.

@@ -9,6 +9,7 @@ export const guards = [
   "Redact before sharing",
 ];
 import type { Plan } from "./import";
+import { concepts } from "./context";
 export const sample = {
   count: 1000,
   burst: 5,
@@ -58,11 +59,7 @@ export function classify(s: Settings) {
     .map((t) => t.trim())
     .filter(Boolean);
   const hits = terms.filter((t) => s.note.toLowerCase().includes(t));
-  if (
-    /(fee|pric|margin|spread)/i.test(s.note) &&
-    /(adjust|formula|model|calculat|band|curve)/i.test(s.note)
-  )
-    hits.push("pricing mechanics");
+  hits.push(...concepts(s.note));
   return [...new Set(hits)];
 }
 export type Step = {

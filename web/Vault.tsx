@@ -26,7 +26,7 @@ export function Vault() {
       <hr />
       <h3>Check a Jira source</h3>
       <p>
-        Inspect the summary, description and up to ten visible direct links. A
+        Inspect up to ten visible linked issues across two hops using source rules. A
         link shows potential exposure. It cannot prove a copy took place.
       </p>
       <label>

@@ -1,4 +1,5 @@
 import { Vault } from "./Vault";
+import { Disclosure } from "./Disclosure";
 import { Race } from "./Race";
 import { Comparison } from "./Comparison";
 import { snapshot } from "../src/evidence";
@@ -29,7 +30,7 @@ import {
   Workflow as Network,
 } from "lucide-react";
 import {
-  classify,
+
   minimumGuards,
   generate,
   guards,
@@ -690,7 +691,7 @@ function App() {
           <div className="columns">
             <section>
               <h2>ContextVault</h2>
-              <p>Use fictional text only. Custom text stays in this session.</p>
+              <p>Use fictional text only. Text stays local unless you explicitly send it to Rovo.</p>
               {settings.sensitivity !== undefined && (
                 <p className="coverage">
                   Restored suite ·{" "}
@@ -739,24 +740,7 @@ function App() {
               </button>
             </section>
             <section>
-              <h2>Disclosure path</h2>
-              <p>Finance → External support</p>
-              <h3>Rule matches</h3>
-              <p>
-                {classify(draft).join(", ") ||
-                  "None detected · meaning unverified"}
-              </p>
-              <hr />
-              <h3>Protected preview</h3>
-              <blockquote>
-                {draft.audience === "Public" || !classify(draft).length
-                  ? draft.note
-                  : "Payment request received. Contact Finance for details."}
-              </blockquote>
-              <p>
-                Classification uses aliases and pricing context rules. Review
-                the destination before sharing.
-              </p>
+              <Disclosure draft={draft}/>
               <Vault />
             </section>
           </div>
