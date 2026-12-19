@@ -15,6 +15,10 @@ The canonical repository is [couldbeharshith/flow-proof](https://github.com/coul
 
 ## Verification on each machine
 
+For restricted access checks use Node 24 and `node tests/jira.mts --production --limited`. Sign in as a separate Jira user with FPAY browse access and neither Jira nor project administration. Do not combine with `--create-demo`. Confirm actual permissions before reporting coverage. See TODO.md for the outstanding independent checks.
+
+The private video uses production browser recordings. Preserve smooth pointer motion, legible English captions and short transitions when recapturing. Do not substitute a slideshow. Use fresh fictional issues for every live race and verify creation independently by JQL.
+
 Production 2.0.0 is installed on the FPAY site. Use `bun tests/jira.mts --production` for a smoke test. Retrieve the current Jira link from [Distribution](https://developer.atlassian.com/console/myapps/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6/manage/distribution). Copy it without regenerating it. Keep the signed link private. Update [PRIVACY.md](PRIVACY.md) if data use changes. The owner approved production and judge sharing only. Do not submit to Marketplace or Devpost or publish the video without separate approval.
 
 See the judge walkthrough and bonus prerequisites in [TODO.md](TODO.md). The local demo video is intentionally excluded from Git pending publication approval. Preserve the difference between a development or staging installation and a shareable production link.

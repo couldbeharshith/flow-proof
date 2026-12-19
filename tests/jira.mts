@@ -5,13 +5,16 @@ const id = readFileSync("manifest.yml", "utf8").match(
   /ecosystem::app\/([a-f0-9-]+)/,
 )?.[1];
 const origin = "https://one-atlas-w4m7c.atlassian.net";
+const limited = process.argv.includes("--limited");
+assert(!(limited && process.argv.includes("--create-demo")), "Limited checks are read only");
+assert(!(process.argv.includes("--production") && process.argv.includes("--staging")));
 const environment = process.argv.includes("--production")
   ? "9f929433-3062-431c-a4e0-20a6c9983e15"
   : process.argv.includes("--staging")
-  ? "233035d9-32c3-469c-bc58-d8fcae26a343"
-  : "af024019-6a64-4063-8e97-e77f2f888512";
+    ? "233035d9-32c3-469c-bc58-d8fcae26a343"
+    : "af024019-6a64-4063-8e97-e77f2f888512";
 const browser = await chromium.launch({ channel: "chrome", headless: false });
-try {
+async function checkJira() {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 980 },
   });
@@ -32,6 +35,33 @@ try {
     .getByText("Duplicate suppressed", { exact: true })
     .first()
     .waitFor({ timeout: 300000 });
+  if (limited) {
+    const response = await page.request.get(origin + "/rest/api/3/mypermissions", {
+      params: {
+        projectKey: "FPAY",
+        permissions: "BROWSE_PROJECTS,ADMINISTER_PROJECTS,ADMINISTER,CREATE_ISSUES,ASSIGN_ISSUES,TRANSITION_ISSUES",
+      },
+    });
+    assert(response.ok(), "Could not verify Jira permissions");
+    const { permissions } = await response.json();
+    assert.equal(permissions.BROWSE_PROJECTS?.havePermission, true);
+    for (const key of ["ADMINISTER_PROJECTS", "ADMINISTER"]) {
+      assert.equal(permissions[key]?.havePermission, false, key);
+    }
+    for (const key of ["CREATE_ISSUES", "ASSIGN_ISSUES", "TRANSITION_ISSUES"]) {
+      console.log(key, permissions[key]?.havePermission);
+    }
+    await click("Security Center");
+    await frame.getByLabel("Source key").fill("FPAY-6");
+    await click("Trace disclosure");
+    await frame.getByText(/FPAY-6 · Pricing mechanics/).waitFor();
+    assert.equal(await frame.getByText(/Policy administrator ·/).count(), 0);
+    await frame.getByText("Project policy · administrators").click();
+    assert.equal(await frame.getByLabel("Additional terms").inputValue(), "");
+    assert(await frame.getByRole("button", { name: "Save project policy" }).isDisabled());
+    console.log("Non-admin replay, disclosure and policy UI checks passed.");
+    return;
+  }
   async function openStudio() {
     await frame
       .getByText("Duplicate suppressed", { exact: true })
@@ -151,6 +181,9 @@ try {
       key,
     );
   }
+}
+try {
+  await checkJira();
 } finally {
   await browser.close();
 }
