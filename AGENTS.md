@@ -1,5 +1,16 @@
 # FlowProof — Reliability engineering for Jira
 
+## Resume on another machine
+
+Read [TODO.md](TODO.md) first. It is the shared work queue and verification record. Pick the first unresolved dependency, verify current Git and Forge state, then work toward the complete judge journey below. Mark completed tasks with `[x]` in TODO.md after checking their acceptance criteria. Record the exact environment, meaningful evidence and remaining limits. Update these instructions when workflows change. Never treat a deploy as proof an integration works.
+
+The canonical repository is [couldbeharshith/flow-proof](https://github.com/couldbeharshith/flow-proof), branch `main`. Use `git status`, fetch and integrate upstream changes without overwriting local work. Commit and push incremental checkpoints when the current user authorizes it. Keep secrets, browser sessions and generated assets out of Git. Never touch `temp/`. Put disposable scripts in `agent_temp/`.
+
+1. Use Node 24 and Bun, then `bun install --frozen-lockfile`. Authenticate with `bunx --package @forge/cli@16.2.0 forge login` on the new machine. Use the registered owner's account or an authorized contributor. Do not register a new app or provision another site.
+2. Use `bun run dev` for standalone simulation. Jira bridge, Rovo and Graph require the [installed development app](https://one-atlas-w4m7c.atlassian.net/jira/apps/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6/af024019-6a64-4063-8e97-e77f2f888512). Sign in within an isolated browser. Never copy login state between machines.
+3. Run `bun run build` before `forge lint` and `forge deploy -e development --non-interactive`. Use the same pinned CLI through Bun if global Forge is older. Check `forge install list --json`, upgrade the Jira development install for major versions and reload the actual iframe. The provisioned site originally showed expiry 19 March 2027. Recheck before relying on it.
+4. Use project FPAY exclusively for new live demo data. In Overview, prepare a fresh request. FlowProof reports the ticket and assigns it to the signed-in reviewer. Inspect it, transition it to Done and trigger the five attempts. Use a new ticket for every fresh race. Previously processed requests must suppress all repeats. Never alter unrelated projects or invite users for demos.
+
 **Break your workflows before they break your business.** Build for Codegeist 2026, Apps for Software Teams. A payments engineering lead needs to decide whether a Jira automation change is safe to ship. Make that decision possible from reproducible evidence. Use fictional vendor payments throughout. Never move money.
 
 ## The experience judges should remember
@@ -30,7 +41,13 @@
 
 Use Node 24 with Bun. Run `bun run dev` for the local Custom UI and `bun run build` before deploying. Use Forge CLI 16.2 or newer. Keep the registered app ID. Target development on one-atlas-w4m7c.atlassian.net. Never deploy to production or submit a listing without authorization.
 
-Keep the shared payment model in `src/model.ts` aligned with the Rovo action and UI. Jira imports currently support structural analysis only. Automation exports list rule names. Browser history retains recent synthetic suites. Live demo tasks require a Task issue type, the flowproof-demo label and a completion transition by an assigned reviewer other than the reporter. The flowproof-restricted label must block creation. Never unlock uncertain operations solely because a search returned no results.
+## Implementation map and invariants
+
+- `src/model.ts` owns deterministic case generation and event replay. Guard bits 1, 2 and 4 are independent approval, operation deduplication and redaction. A late fork cannot undo earlier events. Count failed cases separately from overlapping rule violations. Keep a known safe control.
+- `src/import.ts` derives representative paths with and without review and recognizes selected Automation actions. Preserve evidence boundaries. Reaching a status alone cannot prove permission checks. Unknown rules, smart values and triggers stay visible as unverified.
+- `src/index.ts` hosts Forge resolvers, action handlers, conditional writes and reconciliation. Enforce permissions on the server. Never unlock uncertain operations solely because a search returned no results. History has 30-day retention. A Task, flowproof-demo label and independent reviewer transition are required. The flowproof-restricted label must block creation.
+- `web/main.tsx` owns navigation, scenarios, guard selection and replay. `web/Studio.tsx` handles imports. `web/Tools.tsx` separates real operations from simulated events. Keep the native Jira session out of local fixtures. Sanitize regression records, prompts, screenshots and logs.
+- `manifest.yml` defines permissions and user entry points. Rovo Chat invoking a Forge action is separate from a third-party MCP request. Demonstrate each independently. Do not present the app as intercepting Jira globally.
 
 **Deadline** is 22 Dec 2026 at 12 noon PST (20:00 UTC). Equal judging weights cover implementation, design, potential impact, innovation and presentation. Implementation breaks ties first. Show a complete decision in under five minutes on public YouTube. Supply English setup instructions, installation link, feature and Forge explanation, category selections and bonus evidence on Devpost.
 
