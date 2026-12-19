@@ -12,6 +12,8 @@ FlowProof tests workflows and protects selected Jira actions. Use fictional reco
 
 The optional semantic review sends the fictional example you enter (up to 800 characters) and selected audience and recipient to Rovo when you choose to send it. Keep real customer data out of this field. Jira disclosure analysis separately follows up to ten visible linked issues across two hops.
 
+Saved cases retain the selected scenario, replay position, guard choices and policy settings. Downloaded evidence contains simulated events, generated case data and rule outcomes. Review it before sharing. Project administrators may enter descriptions and examples alongside restricted terms. Use fictional text only.
+
 ## Storage and sharing
 
 FlowProof uses Atlassian Forge storage scoped to the installation. Saved simulation settings are keyed by Atlassian account ID. Project policy terms, operation identifiers, outcomes, issue references and attempt history support repeat checks and audit. These persistent records have no automatic expiry in the app. Shared simulation references have a 60-minute time to live. Keep them private. The app does not save raw Jira descriptions in its operation receipts.

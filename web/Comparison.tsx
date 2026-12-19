@@ -3,10 +3,10 @@ import {
   run,
   introduced,
   guards,
-  titles,
   type Scenario,
   type Settings,
 } from "../src/model";
+import { descriptor, labels } from "../src/profiles";
 import { ArrowRight } from "lucide-react";
 
 export function Comparison({
@@ -58,8 +58,9 @@ export function Comparison({
   const visible = rows.filter((r) => filter === "All" || r.change === filter);
   const start = offset < visible.length ? offset : 0;
   const names = (bits: number) =>
-    titles.filter((_, i) => bits & (1 << i)).join(", ") ||
-    (settings.plan ? "Unverified" : "Clear");
+    labels(settings)
+      .filter((_, i) => bits & (1 << i))
+      .join(", ") || (settings.plan ? "Unverified" : "Clear");
   return (
     <section className="comparison">
       <div className="bar">
@@ -117,7 +118,9 @@ export function Comparison({
           className="record"
           onClick={() => replay(r.index, introduced(r.was, r.now))}
         >
-          <b>PAY-{r.scenario.id}</b>
+          <b>
+            {descriptor(settings).prefix}-{r.scenario.id}
+          </b>
           <span>{names(r.was)}</span>
           <ArrowRight />
           <span>{names(r.now)}</span>

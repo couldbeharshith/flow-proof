@@ -1,3 +1,5 @@
+import { Trace } from "./Trace";
+import { gate, checkpoint, type Checkpoint } from "../src/decision";
 import { Vault } from "./Vault";
 import { Disclosure } from "./Disclosure";
 import { Race } from "./Race";
@@ -36,9 +38,16 @@ import {
   replay,
   run,
   sample,
-  titles,
   type Settings,
 } from "../src/model";
+import {
+  profiles,
+  descriptor,
+  labels,
+  magnitude,
+  roles,
+  type Profile,
+} from "../src/profiles";
 import { Live } from "./Tools";
 import { Studio } from "./Studio";
 import "@fontsource-variable/inter/index.css";
@@ -51,8 +60,8 @@ const tabs = [
   "Rovo Investigator",
 ];
 const icons = [PanelTop, Network, History, ShieldCheck, Sparkles];
-const causes = [
-  "A payment at or above the review threshold was released without an independent decision.",
+const paymentCauses = [
+  "A payment required independent approval but was released without a valid reviewer.",
   "Two deliveries processed the same request without checking for an existing ticket.",
   "An external support request received restricted pricing details from Finance.",
 ];
@@ -108,6 +117,21 @@ function App() {
   const [page, go] = useState(2),
     [settings, set] = useState(sample),
     [draft, edit] = useState(sample);
+  const profile = descriptor(settings),
+    titles = labels(settings);
+  const causes =
+    settings.profile === "payment"
+      ? paymentCauses
+      : [
+          profile.released +
+            " without the required independent " +
+            settings.reviewer +
+            " review.",
+          paymentCauses[1],
+          "Restricted " +
+            profile.team +
+            " context reached an external recipient.",
+        ];
   const [mask, patch] = useState(7),
     [finding, select] = useState(1),
     [position, seek] = useState(4),
@@ -133,6 +157,78 @@ function App() {
   const diff = a.findIndex((step, i) => step.title !== b[i]?.title);
   const pos = Math.min(position, timeline.length - 1);
   const count = before.findings.filter((f) => f.count).length;
+  const [focus, setFocus] = useState(false),
+    [notice, notify] = useState("");
+  const point: Checkpoint = {
+    scenario: c.id,
+    mask,
+    baseline: origin,
+    fork,
+    event: pos,
+  };
+  const decision = gate(settings, after.failed);
+  useEffect(() => {
+    if (page !== 2) {
+      setFocus(false);
+      return;
+    }
+    function onKey(e: KeyboardEvent) {
+      if (
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        (e.target as HTMLElement)?.closest(
+          "input,textarea,select,button,[contenteditable]",
+        )
+      )
+        return;
+      if (e.key === "Escape") setFocus(false);
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        play(false);
+        seek(
+          Math.max(
+            0,
+            Math.min(
+              timeline.length - 1,
+              pos + (e.key === "ArrowRight" ? 1 : -1),
+            ),
+          ),
+        );
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [page, pos, timeline.length]);
+  async function saveCase() {
+    try {
+      const saved = snapshot({ ...settings, point });
+      if (hosted) await invoke("library", { settings: saved });
+      const list = [
+        saved,
+        ...history.filter((h) => JSON.stringify(h) !== JSON.stringify(saved)),
+      ];
+      if (!hosted) localStorage.setItem("regressions", JSON.stringify(list));
+      save(list);
+      notify("Case saved in Simulation Studio");
+    } catch {
+      notify("Could not save case. Check Jira access or workflow size.");
+    }
+  }
+  function restore(s: Settings) {
+    const safe = snapshot(s);
+    simulate({ ...safe, point: undefined });
+    if (safe.point) {
+      const v = safe.point;
+      patch(v.mask);
+      pin(v.baseline);
+      compareFrom(v.baseline);
+      choose(v.scenario - 1);
+      branch(v.fork);
+      seek(v.event);
+      go(2);
+    }
+  }
   const [proposal, propose] = useState<number>();
   useEffect(() => {
     propose(undefined);
@@ -287,8 +383,8 @@ function App() {
         <div className="heading">
           <div>
             <small>
-              {settings.plan?.name ?? "Vendor payments"} <ChevronRight />{" "}
-              Simulation #{settings.seed}
+              {settings.plan?.name ?? profile.name} <ChevronRight /> Simulation
+              #{settings.seed}
             </small>
             <h1>{tabs[page]}</h1>
           </div>
@@ -307,7 +403,7 @@ function App() {
           </details>
         )}
         {page === 2 && (
-          <div className="workbench">
+          <div className={focus ? "workbench fullReplay" : "workbench"}>
             <aside>
               <h3>
                 Findings <em>{count}</em>
@@ -352,7 +448,8 @@ function App() {
                       : "Scenario " + c.id}
                   </h2>
                   <small>
-                    PAY-{c.id} · ${c.amount.toLocaleString()} · {c.deliveries}{" "}
+                    {profile.prefix}-{c.id} · {magnitude(settings, c.amount)} ·{" "}
+                    {c.deliveries}{" "}
                     {c.deliveries === 1 ? "delivery" : "deliveries"}
                   </small>
                 </div>
@@ -372,11 +469,31 @@ function App() {
                   </option>
                   {cases.map((v) => (
                     <option value={v.id - 1} key={v.id}>
-                      PAY-{v.id}
+                      {profile.prefix}-{v.id}
                     </option>
                   ))}
                 </select>
               </div>
+              <Trace
+                key={[c.id, mask, origin, fork].join("-")}
+                a={a}
+                b={b}
+                s={settings}
+                c={c}
+                point={point}
+                seek={(n) => {
+                  play(false);
+                  seek(n);
+                }}
+                focus={focus}
+                toggle={() => setFocus(!focus)}
+                save={saveCase}
+              />
+              {notice && (
+                <button role="status" onClick={() => notify("")}>
+                  {notice} ×
+                </button>
+              )}
               <div className="canvas">
                 {[a, b].map((trace, lane) => {
                   const fail = trace
@@ -585,6 +702,25 @@ function App() {
         <div hidden={page !== 0}>
           <div className="columns">
             <section>
+              <div className="decision" data-status={decision.decision}>
+                <small>Release assessment · {profile.name}</small>
+                <h2>{decision.decision}</h2>
+                {after.findings.map(
+                  (f, i) =>
+                    f.count > 0 && (
+                      <div key={i}>
+                        {f.count} affected · {guards[i]}
+                      </div>
+                    ),
+                )}
+                {decision.unresolved.length > 0 ? (
+                  <p>
+                    Verify before release · {decision.unresolved.join(" · ")}
+                  </p>
+                ) : (
+                  <p>Simulation only. No Jira changes applied.</p>
+                )}
+              </div>
               <h2>Guard impact</h2>
               {summary}
               <div className="impact">
@@ -650,10 +786,71 @@ function App() {
         <div hidden={page !== 1}>
           <div className="columns">
             <section>
-              <h2>Payment policy</h2>
+              <h2>Workflow policy</h2>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!!draft.requireAuthorSeparation}
+                  onChange={(e) =>
+                    edit({
+                      ...draft,
+                      requireAuthorSeparation: e.target.checked,
+                    })
+                  }
+                />
+                Block self-approval even below the review threshold
+              </label>
+              <label>
+                Scenario family
+                <select
+                  value={draft.profile}
+                  onChange={(e) => {
+                    const key = e.target.value as Profile,
+                      p = profiles[key];
+                    edit({
+                      ...draft,
+                      profile: key,
+                      limit: p.limit,
+                      reviewer: p.reviewer,
+                      audience: p.team,
+                      note: p.note,
+                      aliases: p.aliases,
+                      sensitivity: undefined,
+                    });
+                  }}
+                >
+                  {Object.entries(profiles).map(([k, p]) => (
+                    <option key={k} value={k}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Required reviewer
+                <select
+                  value={draft.reviewer}
+                  onChange={(e) => edit({ ...draft, reviewer: e.target.value })}
+                >
+                  {roles.map((role) => (
+                    <option key={role}>{role}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={draft.allReviews}
+                  onChange={(e) =>
+                    edit({ ...draft, allReviews: e.target.checked })
+                  }
+                />
+                Require review at every level
+              </label>
               <p>
                 Choose a threshold, event order and delivery pattern. Imported
-                routes use synthetic actors and payment amounts.
+                routes use synthetic actors and policy inputs. The author cannot
+                satisfy a required review.
               </p>
               <form
                 onSubmit={(e) => {
@@ -663,7 +860,7 @@ function App() {
               >
                 {(
                   [
-                    ["limit", "Independent review from ($)", 1000000],
+                    ["limit", descriptor(draft).unit, descriptor(draft).max],
                     ["burst", "Maximum simultaneous deliveries", 100],
                     ["count", "Generated scenarios", 2000],
                     ["seed", "Replay seed", 999999],
@@ -696,13 +893,46 @@ function App() {
               </form>
               <hr />
               <h3>Regression library</h3>
+              <label>
+                Open shared evidence
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={async (e) => {
+                    const file = e.currentTarget.files?.[0];
+                    if (!file) return;
+                    try {
+                      if (file.size > 2000000) throw Error();
+                      const data = JSON.parse(await file.text());
+                      if (data.format !== "FlowProof/1") throw Error();
+                      restore({
+                        ...data.settings,
+                        point: checkpoint(data.point, data.settings.count),
+                      });
+                    } catch {
+                      setSync(
+                        "Invalid evidence. Choose an exported FlowProof JSON file.",
+                      );
+                    }
+                  }}
+                />
+              </label>
               <p>
                 {sync || "Saved on this browser."} Text and status names are
                 removed. Replays retain sensitivity decisions.
               </p>
               {history.map((h, i) => (
-                <button key={i} onClick={() => simulate(h)}>
-                  <History />#{h.seed} · {h.count} cases · ${h.limit} ·{" "}
+                <button key={i} onClick={() => restore(h)}>
+                  <History />
+                  {h.point &&
+                    "Case " +
+                      descriptor(h).prefix +
+                      "-" +
+                      h.point.scenario +
+                      " · Event " +
+                      (h.point.event + 1) +
+                      " · "}
+                  #{h.seed} · {h.count} cases · {magnitude(h, h.limit)} ·{" "}
                   {h.burst} deliveries · {h.plan ? "Jira" : "Sample"} ·{" "}
                   {h.order} ·{" "}
                   {h.sensitivity && h.audience !== "Public"
@@ -712,7 +942,7 @@ function App() {
               ))}
             </section>
             <Studio
-              apply={(plan) => simulate(plan ? { ...settings, plan } : sample)}
+              apply={(plan) => simulate(plan ? { ...draft, plan } : sample)}
             />
           </div>
         </div>
@@ -733,7 +963,7 @@ function App() {
                 </p>
               )}
               <label>
-                Restricted pricing concepts
+                Restricted concepts and aliases
                 <input
                   value={draft.aliases}
                   onChange={(e) => edit({ ...draft, aliases: e.target.value })}
@@ -745,7 +975,7 @@ function App() {
                   value={draft.audience}
                   onChange={(e) => edit({ ...draft, audience: e.target.value })}
                 >
-                  <option>Finance</option>
+                  <option>{descriptor(draft).team}</option>
                   <option>Public</option>
                 </select>
               </label>
@@ -772,7 +1002,7 @@ function App() {
               </button>
             </section>
             <section>
-              <Disclosure draft={draft} />
+              <Disclosure key={draft.profile} draft={draft} />
               <Vault />
             </section>
           </div>
@@ -780,7 +1010,21 @@ function App() {
         {page === 4 && (
           <div className="columns">
             <section>
-              <h2>Evidence for PAY-{c.id}</h2>
+              <h2>
+                Evidence for {profile.prefix}-{c.id}
+              </h2>
+              {b.filter((step) => step.fail !== undefined).length > 0 && (
+                <p>
+                  Candidate violations ·{" "}
+                  {[
+                    ...new Set(
+                      b
+                        .filter((step) => step.fail !== undefined)
+                        .map((step) => titles[step.fail!]),
+                    ),
+                  ].join(", ")}
+                </p>
+              )}
               {a.map(
                 (step, i) =>
                   step.fail !== undefined &&
@@ -791,7 +1035,7 @@ function App() {
                   ),
               )}
               {!a.some((step) => step.fail !== undefined) && (
-                <p>No violation in this trace.</p>
+                <p>No violation in the baseline trace.</p>
               )}
               <h3>Guard comparison</h3>
               <p>
@@ -846,7 +1090,8 @@ function App() {
                 removed. This page shows deterministic evidence.
               </p>
               <blockquote>
-                Run seed {settings.seed} with a ${settings.limit} threshold and{" "}
+                Run seed {settings.seed} with a{" "}
+                {magnitude(settings, settings.limit)} threshold and{" "}
                 {settings.burst} deliveries. Explain the first failing event for
                 each rule and compare the smallest set of guards.
               </blockquote>

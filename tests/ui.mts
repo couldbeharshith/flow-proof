@@ -93,6 +93,34 @@ try {
       .getByText(/#29 .*100 deliveries/)
       .first()
       .waitFor();
+    for (const profile of ["deploy", "incident"]) {
+      await page.getByLabel("Scenario family").selectOption(profile);
+      await page.getByLabel("Require review at every level").check();
+      await click("Generate and run");
+      await page.getByText("Simulation clear", { exact: true }).waitFor();
+      await page
+        .getByRole("button", { name: /^(Approval|Escalation) bypass/ })
+        .first()
+        .click();
+      await click("Focus replay");
+      await click("Minimize failure");
+      await page.getByText(/failure reproduced/).waitFor();
+      await check();
+      await click("Exit focus");
+      await click("Save case");
+      const download = page.waitForEvent("download");
+      await click("Export evidence");
+      const file = await (await download).path();
+      await click("Simulation Studio");
+      await page.getByLabel("Open shared evidence").setInputFiles(file);
+      await page.getByText("Minimize failure", { exact: true }).waitFor();
+      await click("Simulation Studio");
+      await page
+        .getByRole("button", { name: /Case (REL|INC)-/ })
+        .first()
+        .click();
+      await click("Simulation Studio");
+    }
     assert.deepEqual(errors, []);
     await page.close();
     console.log(

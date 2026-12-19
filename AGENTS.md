@@ -71,6 +71,12 @@ Use Node 24 with Bun. Run `bun run dev` for the local Custom UI and `bun run bui
 
 ## Implementation map and invariants
 
+- Scenario families share the simulator. Deployments use risk 1–100, incidents use reverse severity 1–5, and vendor payments use a dollar threshold. Profiles and permissions are modeled. Only the labeled payment task is writable in Jira.
+- Studio can reopen saved cases or load exported evidence. Export removes source text, aliases and status names, and the importer recalculates results. A saved case includes guard masks, scenario, fork and inspected event. Never trust imported totals. The minimizer searches delivery multiplicity while preserving the required route, truncating the witness at its first matching violation.
+- Run `bun tests/benchmark.ts` for warm local timings. It measures generation, the unguarded run, smallest guard search and verification without network time. The project policy supports lines of comma-separated aliases followed by optional description and example fields separated by |. Only aliases enforce restrictions.
+
+## Implementation map and invariants
+
 Comparison tracks any new violation bit even when a different violation existed. Use introduced() across clients. Pinned guard settings apply before the fork and on the baseline lane. Changing suite inputs resets the comparison.
 
 - `src/race.ts` counts legal read-before-write schedules for up to five concurrent handlers. This is a separate non-atomic receipt model. Never interpret counts as failure probability. The larger burst control still simulates up to 100 deliveries. Imported paths use bounded traversal and Studio can isolate each enabled rule. Preserve unverified coverage for conditions and validators.

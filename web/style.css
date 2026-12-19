@@ -11,6 +11,139 @@
   --purple: #5744db;
   --muted: #656e83;
 }
+.branchView {
+  border-block: 1px solid var(--line);
+  margin: 12px 0;
+  padding: 10px 0;
+}
+.branchView svg[role="img"] {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 92px;
+  background: radial-gradient(#dfe3f0 0.75px, transparent 1px) 0 0/16px 16px;
+}
+.branchActions,
+.states {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.branchActions button {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.branchActions button:last-child {
+  margin-left: auto;
+}
+.states {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  font-size: 12px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.states div {
+  border-left: 3px solid #7263d6;
+  padding-left: 8px;
+}
+.states div + div {
+  border-color: #007d71;
+}
+.states b {
+  display: block;
+}
+.decision,
+.blast,
+.reduction {
+  border-radius: 10px;
+  padding: 16px;
+  margin: 0 0 15px;
+  background: #f2f3fb;
+  line-height: 1.55;
+}
+.decision {
+  color: #842534;
+  background: #fff2ef;
+  border-left: 4px solid #b63d4a;
+}
+.decision[data-status="Simulation clear"] {
+  background: #e9f8f4;
+  color: #126054;
+  border-color: #168473;
+}
+.decision[data-status="Unverified"] {
+  background: #fff7de;
+  color: #714a00;
+  border-color: #b88412;
+}
+.decision h2 {
+  font-size: 24px;
+  margin: 3px 0;
+}
+.decision p {
+  margin: 6px 0 0;
+  color: inherit;
+}
+.reduction {
+  margin: 12px 0 0;
+}
+.reduction ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style-position: inside;
+  padding: 0;
+}
+.reduction li {
+  background: white;
+  padding: 7px;
+  border-radius: 5px;
+}
+.reduction li:last-child {
+  color: #a83142;
+}
+.reduction select {
+  width: 100%;
+}
+.workbench.fullReplay {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  display: block;
+  z-index: 10;
+  background: #f7f8fb;
+  padding: 16px;
+}
+.fullReplay aside {
+  display: none;
+}
+.fullReplay .viewer {
+  max-width: 1250px;
+  margin: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .branchView circle {
+    transition:
+      cy 0.26s ease,
+      r 0.18s ease,
+      fill 0.22s;
+  }
+  .node.now {
+    animation: inspectEvent 0.26s ease-out;
+  }
+  @keyframes inspectEvent {
+    from {
+      transform: translateY(3px);
+      opacity: 0.65;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
 .dependency {
   display: grid;
   grid-template-columns: auto 1fr;

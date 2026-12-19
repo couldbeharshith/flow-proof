@@ -2,6 +2,7 @@ import api, { route } from "@forge/api";
 import { kvs, WhereConditions } from "@forge/kvs";
 import { randomUUID, createHash } from "node:crypto";
 import { assess, snapshot } from "./evidence";
+import { labels, descriptor } from "./profiles";
 import type { Settings } from "./model";
 import Resolver from "@forge/resolver";
 import {
@@ -127,7 +128,7 @@ resolver.define("graph", async ({ payload, context }) => {
       }),
     }),
   );
-  return related.issues.map((i: any) => {
+  const direct = related.issues.map((i: any) => {
     const edge = issue.fields.issuelinks?.find(
       (l: any) =>
         l.type.name === "Blocks" &&
@@ -150,6 +151,49 @@ resolver.define("graph", async ({ payload, context }) => {
       project: i.fields.project?.key,
     };
   });
+  const known = new Set([issue.key, ...direct.map((d: any) => d.key)]);
+  const downstream = new Map<string, string>();
+  for (const item of related.issues) {
+    if (!direct.some((d: any) => d.key === item.key && d.relation === "Blocks"))
+      continue;
+    for (const link of item.fields.issuelinks ?? []) {
+      const child = link.outwardIssue;
+      if (
+        link.type.name !== "Blocks" ||
+        !child ||
+        known.has(child.key) ||
+        !/^\d+$/.test(child.id) ||
+        downstream.size >= 15
+      )
+        continue;
+      downstream.set(child.id, item.key);
+    }
+  }
+  if (!downstream.size) return direct;
+  const more = await json(
+    await api
+      .asUser()
+      .requestJira(route`/rest/api/3/search/jql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jql: "id in (" + [...downstream.keys()].join(",") + ")",
+          fields: ["assignee", "status", "project"],
+        }),
+      }),
+  );
+  return [
+    ...direct,
+    ...more.issues.map((i: any) => ({
+      key: i.key,
+      relation: "Blocks",
+      via: downstream.get(i.id),
+      owner: i.fields.assignee?.displayName ?? "Unassigned",
+      status: i.fields.status.name,
+      complete: i.fields.status.statusCategory?.key === "done",
+      project: i.fields.project?.key,
+    })),
+  ];
 });
 type Receipt = { state: string; key?: string };
 resolver.define("audit", async ({ payload }) => {
@@ -593,7 +637,7 @@ export async function investigate(input: {
   return {
     source: settings.plan
       ? "Imported path simulation. Permissions and trigger behavior unverified."
-      : "Fictional vendor simulation only",
+      : descriptor(settings).name + " · fictional simulation only",
     proposedGuards: guards.filter((_, i) => proposed & (1 << i)),
     proposedFailures: failures(proposed),
     selected,
@@ -610,6 +654,9 @@ export async function investigate(input: {
       : undefined,
     correctedTrace: selected ? evidence(selected, mask) : [],
     settings: {
+      profile: settings.profile,
+      reviewer: settings.reviewer,
+      allReviews: settings.allReviews,
       seed: settings.seed,
       count: settings.count,
       limit: settings.limit,
@@ -618,7 +665,7 @@ export async function investigate(input: {
     },
     failed: before.failed,
     findings: before.findings.map((f, i) => ({
-      name: titles[i],
+      name: labels(settings)[i],
       count: f.count,
       trace: f.example ? evidence(f.example, baseline, f.length) : [],
     })),

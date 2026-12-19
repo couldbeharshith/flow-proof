@@ -4,6 +4,7 @@ type Receipt = { state: string; key?: string; at?: number };
 type Dependency = {
   key: string;
   relation: string;
+  via?: string;
   status: string;
   owner: string;
   project: string;
@@ -74,6 +75,7 @@ export function Live() {
   return (
     <section>
       <h2>Live Jira activity</h2>
+      <small>Protected writes use the fictional payment action only.</small>
       <details>
         <summary>Prepare a fictional Jira request</summary>
         <p>
@@ -182,10 +184,37 @@ export function Live() {
         </button>
       )}
       <p aria-live="polite">{message}</p>
+      {!!dependencies.length && (
+        <div className="blast">
+          <h3>Downstream impact</h3>
+          <p>
+            {
+              dependencies.filter((i) => i.relation === "Blocks" && !i.complete)
+                .length
+            }{" "}
+            open dependent items ·{" "}
+            {new Set(dependencies.map((i) => i.project)).size} visible projects
+            ·{" "}
+            {
+              new Set(
+                dependencies
+                  .filter((i) => i.owner !== "Unassigned")
+                  .map((i) => i.owner),
+              ).size
+            }{" "}
+            named owners
+          </p>
+          <small>
+            Graph neighbors plus up to 15 second-hop Jira dependents. Missing
+            items and indexing delays can hide dependencies.
+          </small>
+        </div>
+      )}
       {dependencies.map((item) => (
         <div className="dependency" key={item.key}>
           <small>
-            {key} → {item.relation} · {item.project}
+            {key} → {item.via && item.via + " → "}
+            {item.relation} · {item.project}
           </small>
           <button
             onClick={async () => {

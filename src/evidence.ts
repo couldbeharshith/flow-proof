@@ -1,3 +1,5 @@
+import { checkpoint } from "./decision";
+import { descriptor, isProfile, roles } from "./profiles";
 import { classify, sample, type Settings } from "./model";
 export function snapshot(s: Settings): Settings {
   const integer = (v: number, max: number) => {
@@ -7,16 +9,25 @@ export function snapshot(s: Settings): Settings {
   };
   const plan = s.plan;
   if (plan) integer(plan.paths.length, 200);
+  const profile = isProfile(s.profile) ? s.profile : "payment",
+    p = descriptor({ profile });
   return {
     ...sample,
+    point: s.point ? checkpoint(s.point, s.count) : undefined,
+    profile,
+    reviewer: roles.includes(s.reviewer) ? s.reviewer : p.reviewer,
+    allReviews: s.allReviews === true,
+    requireAuthorSeparation: s.requireAuthorSeparation === true,
+    note: p.note,
+    aliases: p.aliases,
     seed: integer(s.seed, 999999),
     count: integer(s.count, 2000),
-    limit: integer(s.limit, 1000000),
+    limit: integer(s.limit, p.max),
     burst: integer(s.burst, 100),
     order: ["Newest first", "Oldest first"].includes(s.order)
       ? s.order
       : "Mixed",
-    audience: s.audience === "Public" ? "Public" : "Finance",
+    audience: s.audience === "Public" ? "Public" : p.team,
     sensitivity:
       typeof s.sensitivity === "boolean"
         ? s.sensitivity
@@ -54,7 +65,13 @@ export function assess(
   const note = source.summary + " " + textOf(source.description);
   const matches = classify({
     ...sample,
-    aliases: sample.aliases + ", " + aliases,
+    aliases:
+      sample.aliases +
+      ", " +
+      aliases
+        .split(/\r?\n/)
+        .map((line) => line.split("|")[0])
+        .join(","),
     note,
   });
   const explicit = source.labels.includes("flowproof-restricted");

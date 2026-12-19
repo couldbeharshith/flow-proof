@@ -26,8 +26,9 @@ export function Vault() {
       <hr />
       <h3>Check a Jira source</h3>
       <p>
-        Inspect up to ten visible linked issues across two hops using source rules. A
-        link shows potential exposure. It cannot prove a copy took place.
+        Inspect up to ten visible linked issues across two hops using source
+        rules. A link shows potential exposure. It cannot prove a copy took
+        place.
       </p>
       <label>
         Source key
@@ -58,13 +59,17 @@ export function Vault() {
       <details>
         <summary>Project policy · administrators</summary>
         <p>
-          Add restricted aliases beyond the built-in pricing terms. Changes
-          apply to FlowProof task creation throughout the source project. The
-          task never copies source text.
+          Enter one concept per line. Use commas for aliases. Add an optional
+          description after | and an example after a second |. Only aliases
+          affect deterministic blocking. Changes apply to FlowProof task
+          creation throughout the source project. The task never copies source
+          text.
         </p>
         <label>
           Additional terms
-          <input
+          <textarea
+            rows={4}
+            placeholder="Orchid, margin curve | Private tariff | fee tiers by volume"
             maxLength={500}
             value={terms}
             disabled={busy}

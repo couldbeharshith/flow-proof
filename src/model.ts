@@ -8,9 +8,15 @@ export const guards = [
   "Deduplicate by request",
   "Redact before sharing",
 ];
+import { descriptor, magnitude, type Profile } from "./profiles";
 import type { Plan } from "./import";
 import { concepts } from "./context";
 export const sample = {
+  point: undefined as import("./decision").Checkpoint | undefined,
+  profile: "payment" as Profile,
+  reviewer: "Finance",
+  allReviews: false,
+  requireAuthorSeparation: false,
   count: 1000,
   burst: 5,
   limit: 10000,
@@ -50,7 +56,30 @@ export function generate(s: Settings) {
     ...c,
     reverse: s.order === "Mixed" ? c.reverse : s.order === "Newest first",
   }));
-  return generated;
+  const p = descriptor(s);
+  return generated.map((c, i) => {
+    const limit = s.limit;
+    const amount =
+      s.profile === "payment" || !s.profile
+        ? c.amount
+        : Math.max(
+            1,
+            Math.min(
+              p.max,
+              [limit - 1, limit, limit + 1, 1 + (c.amount % p.max)][i % 4],
+            ),
+          );
+    return {
+      ...c,
+      amount,
+      actor:
+        c.actor === "Requester"
+          ? p.author
+          : c.actor === "Finance"
+            ? (s.reviewer ?? p.reviewer)
+            : c.actor,
+    };
+  });
 }
 export function classify(s: Settings) {
   const terms = s.aliases
@@ -76,6 +105,8 @@ export function replay(
   fork = 0,
   baseline = 0,
 ) {
+  const p = descriptor(s),
+    reviewer = s.reviewer ?? p.reviewer;
   const steps: Step[] = [];
   const enabled = (flag: number) =>
     Boolean((steps.length >= fork ? mask : baseline) & flag);
@@ -83,28 +114,34 @@ export function replay(
     steps.push({ title, detail, actor, fail });
   }
   add(
-    "Request opened",
-    "PAY-" + c.id + " · $" + c.amount.toLocaleString("en-US"),
-    "Requester",
+    p.opened,
+    p.prefix + "-" + c.id + " · " + magnitude(s, c.amount),
+    p.author,
   );
   const path = s.plan?.paths[(c.id - 1) % s.plan.paths.length];
   if (path)
     for (const name of path.names.slice(0, -1))
       add("Entered " + name, "Imported Jira transition", "Workflow");
-  const valid = c.actor === "Finance" && !c.late && (!path || path.reviewed);
-  const violation = c.amount >= s.limit && !valid;
+  const valid = c.actor === reviewer && !c.late && (!path || path.reviewed);
+  const violation =
+    (s.allReviews ||
+      (s.requireAuthorSeparation && c.actor === p.author) ||
+      (s.profile === "incident" ? c.amount <= s.limit : c.amount >= s.limit)) &&
+    !valid;
   const blocked = violation && enabled(1);
   add(
-    blocked ? "Held for review" : "Payment approved",
+    blocked ? "Held for review" : p.released,
     path && !path.reviewed
       ? "Approval status skipped"
       : c.late
         ? "Review arrives after processing"
-        : c.actor === "Requester"
-          ? "Requester signed own request"
-          : c.actor === "Finance"
+        : c.actor === p.author
+          ? p.author + " signed own request"
+          : c.actor === reviewer
             ? "Independent review"
-            : "Review missing",
+            : c.actor === "No reviewer"
+              ? "Review missing"
+              : "Unauthorized reviewer",
     c.late ? "Automation" : c.actor,
     violation && !blocked ? 0 : undefined,
   );
@@ -125,8 +162,8 @@ export function replay(
       add(
         suppressed ? "Duplicate suppressed" : "Ticket created",
         suppressed
-          ? "Existing operation PAY-" + c.id
-          : "Processing ticket OPS-" + c.id + "-" + id,
+          ? "Existing operation " + p.prefix + "-" + c.id
+          : p.ticket + " OPS-" + c.id + "-" + id,
         "Event " + id,
         repeat && !suppressed ? 1 : undefined,
       );
@@ -140,10 +177,11 @@ export function replay(
   const redact = risk && enabled(4);
   add(
     redact ? "Safe summary copied" : "Description copied",
-    "PAY-" +
+    p.prefix +
+      "-" +
       c.id +
       " → " +
-      (c.external ? "External support" : "Finance") +
+      (c.external ? "External support" : p.team) +
       (redact ? " · details removed" : ""),
     "Automation",
     risk && !redact ? 2 : undefined,

@@ -1,3 +1,4 @@
+import { descriptor } from "../src/profiles";
 import { useState } from "react";
 import { classify, type Settings } from "../src/model";
 import { preview } from "../src/context";
@@ -34,20 +35,29 @@ export function Disclosure({ draft }: { draft: Settings }) {
         Preview recipient
         <select value={destination} onChange={(e) => choose(e.target.value)}>
           <option>External support</option>
-          <option>Finance</option>
+          <option>{descriptor(draft).team}</option>
           <option>Vendor</option>
         </select>
       </label>
       <p>
-        Finance → {destination} · {result.decision}
+        {descriptor(draft).team} → {destination} · {result.decision}
       </p>
       <h3>Rule matches</h3>
       <p>{hits.join(", ") || "None detected · meaning unverified"}</p>
       <h3>Protected preview</h3>
-      <blockquote>{result.text}</blockquote>
+      <blockquote>
+        {draft.profile !== "payment" &&
+        draft.audience !== "Public" &&
+        destination !== draft.audience
+          ? "Internal details withheld. Contact " +
+            descriptor(draft).team +
+            " for a status update."
+          : result.text}
+      </blockquote>
       <p>
         Local concept rules and aliases check modeled audiences. The suite still
-        tests Finance and external support. Live Jira uses fixed task summaries.
+        tests the selected team and external support. Live Jira uses fixed task
+        summaries.
       </p>
       <details>
         <summary>Get a second opinion from Rovo</summary>

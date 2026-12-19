@@ -12,7 +12,7 @@ Update this file whenever work changes. Mark a box complete only after its accep
 ## Next release
 
 - [x] Align the comparison UI and MCP on newly introduced violations. Seed 17, masks 3 → 1 now counts 413 cases including 212 with a pre-existing violation. Keep the pinned guard set in replay, forks and shared investigations.
-- [ ] Engineering workflows, release decisions, minimized witnesses, reusable cases and evidence export.
+- [x] Local engineering workflows, release decisions, minimum delivery witnesses, reusable cases and sanitized JSON export/import passed UI checks at 1320, 832 and 390 pixels. Across three profiles and 15 seeds, tested all eight guard masks, all 64 payment comparisons and 24 synthetic concept controls. 23 tests and 982 assertions passed. Local warm median 11.5 ms for 1,000 cases and 24.5 ms for 2,000 cases in this run. No network time or user productivity inference.
 - [ ] Recheck deployment, graph, agents, external tools, production UI and private demo.
 
 ## Expanded release checks
