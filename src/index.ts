@@ -24,14 +24,21 @@ async function json(
   return response.json();
 }
 resolver.define("workflows", async () => {
-  const data = await json(
-    await api
-      .asUser()
-      .requestJira(route`/rest/api/3/workflows/search?maxResults=100`),
-  );
-  return (data.values ?? data.workflows ?? [])
-    .map((w: any) => w.name ?? w.id?.name)
-    .filter(Boolean);
+  const names: string[] = [];
+  for (let start = 0; start < 1000;) {
+    const data = await json(
+      await api
+        .asUser()
+        .requestJira(
+          route`/rest/api/3/workflows/search?maxResults=50&startAt=${start}`,
+        ),
+    );
+    const items = data.values ?? [];
+    names.push(...items.map((w: any) => w.name).filter(Boolean));
+    start += items.length;
+    if (!items.length || data.isLast || start >= data.total) break;
+  }
+  return [...new Set(names)];
 });
 resolver.define("workflow", async ({ payload }) => {
   const data = await json(
@@ -80,14 +87,39 @@ resolver.define("graph", async ({ payload, context }) => {
     await api
       .asUser()
       .requestTeamworkGraph(
-        "query FlowProof_dependencies($id: ID!) { jiraWorkItemHierarchy(id: $id, kinds: [PARENT, BLOCKED_BY]) { edges { node { ... on JiraWorkItem { id title } } } } }",
+        "query FlowProof_dependencies($id: ID!) { jiraWorkItemHierarchy(id: $id, kinds: [PARENT, BLOCKED_BY]) { edges { node { ... on JiraWorkItem { id } } } } }",
         { id: "ari:cloud:jira:" + context.cloudId + ":issue/" + issue.id },
       ),
   );
-  if (!result.data?.jiraWorkItemHierarchy) throw Error("Graph unavailable");
-  return result.data.jiraWorkItemHierarchy.edges
-    .map((e: any) => e.node?.title)
-    .filter(Boolean);
+  if (!result.data?.jiraWorkItemHierarchy)
+    throw Error(
+      "Graph unavailable · " +
+        (result.errors?.[0]?.message?.slice(0, 200) ??
+          Object.keys(result).join(", ")),
+    );
+  const ids: string[] = result.data.jiraWorkItemHierarchy.edges
+    .map((e: any) => e.node?.id?.split("/").pop())
+    .filter((id: string) => /^\d+$/.test(id));
+  if (!ids.length) return [];
+  const related = await json(
+    await api
+      .asUser()
+      .requestJira(route`/rest/api/3/search/jql`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jql: "id in (" + ids.join(",") + ")",
+          fields: ["assignee", "status"],
+        }),
+      }),
+  );
+  return related.issues.map((i: any) =>
+    [
+      i.key,
+      i.fields.status.name,
+      i.fields.assignee?.displayName ?? "Unassigned",
+    ].join(" · "),
+  );
 });
 type Receipt = { state: string; key?: string };
 resolver.define("sampleRequest", async ({ payload, context }) => {
@@ -113,24 +145,22 @@ resolver.define("sampleRequest", async ({ payload, context }) => {
       "This project requires permission to view, create, assign and transition tasks.",
     );
   const r = await json(
-    await api
-      .asApp()
-      .requestJira(route`/rest/api/3/issue`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fields: {
-            project: { key: projectKey },
-            issuetype: { name: "Task" },
-            summary: "[FlowProof demo] Review fictional vendor payment",
-            labels: [
-              "flowproof-demo",
-              ...(payload.restricted ? ["flowproof-restricted"] : []),
-            ],
-            assignee: { accountId: context.accountId },
-          },
-        }),
+    await api.asApp().requestJira(route`/rest/api/3/issue`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fields: {
+          project: { key: projectKey },
+          issuetype: { name: "Task" },
+          summary: "[FlowProof demo] Review fictional vendor payment",
+          labels: [
+            "flowproof-demo",
+            ...(payload.restricted ? ["flowproof-restricted"] : []),
+          ],
+          assignee: { accountId: context.accountId },
+        },
       }),
+    }),
   );
   return r.key;
 });

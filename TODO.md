@@ -11,8 +11,8 @@ Update this file whenever work changes. Mark a box complete only after its accep
 
 ## Next live checks
 
-- [ ] Confirm paginated discovery finds Software Simplified Workflow for Project FPAY, run imported paths, and replay a potential bypass with unsupported conditions marked unverified.
-- [ ] Verify a new independent request succeeds and a restricted request blocks. Recheck replay of previously processed IDs.
+- [x] Development 2.4.0 found Software Simplified Workflow for Project FPAY across 98 workflows. The imported Backlog → Done bypass diverged at event 3 and all 1,000 modeled cases remained unverified for live use.
+- [x] Development 2.4.0 created FPAY-4 once for FPAY-3, blocked all five restricted FPAY-5 attempts and suppressed five retries for FPAY-1.
 - [ ] Verify a connected Jira blocker through Teamwork Graph. A successful REST fallback is insufficient.
 - [ ] Exercise an actual Automation rule and a Rovo MCP tool invocation independently of Rovo Chat.
 - [ ] Verify permission failures, duplicate history, uncertain outcomes, fresh-install onboarding and regression persistence.
