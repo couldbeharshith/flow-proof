@@ -1,0 +1,21 @@
+# FlowProof privacy policy
+
+Effective 19 December 2026 · FlowProof for Jira Cloud
+
+FlowProof tests workflows and protects selected Jira actions. Use fictional records for evaluation. Do not enter payment credentials, real banking data or personal information in policy terms, prompts or imported samples.
+
+## What FlowProof processes
+
+- The simulation uses generated examples. Workflow analysis reads Jira configuration and can parse exported rules in the browser.
+- When you inspect Jira items or run protected actions, FlowProof may read project and issue identifiers, summaries, descriptions, links, permissions, assignment, reporter and transition history, including account identifiers and display names. These checks support approval verification, disclosure detection, duplicate prevention and recovery. Teamwork Graph helps identify related items.
+- Review requests and processing tasks created through the app or configured automation are Jira records. Their visibility, history and retention follow your Jira settings.
+
+## Storage and sharing
+
+FlowProof uses Atlassian Forge storage scoped to the installation. Saved simulation settings are keyed by Atlassian account ID. Project policy terms, operation identifiers, outcomes, issue references and attempt history support repeat checks and audit. These persistent records have no automatic expiry in the app. Shared simulation references have a 60-minute time to live. Keep them private. The app does not save raw Jira descriptions in its operation receipts.
+
+FlowProof has no separate developer-hosted backend or advertising service. Atlassian operates the underlying Jira, Forge, logging and Rovo services. When you use Rovo, your prompts and results are processed through Atlassian. If your administrator enables external MCP access, the client you choose can receive simulation results under its own privacy terms. Review client permissions before connecting.
+
+## Control and contact
+
+Contact your Jira administrator about access, removing Jira items or uninstalling FlowProof. Uninstallation is subject to Atlassian's Forge retention and recovery process. For access, correction, deletion or other privacy requests, contact [FlowProof support](https://github.com/couldbeharshith/flow-proof/issues). Issues are public. Request private follow-up without posting account IDs, site details, credentials or confidential material.
