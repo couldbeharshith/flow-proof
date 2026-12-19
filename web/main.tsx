@@ -30,7 +30,6 @@ import {
   Workflow as Network,
 } from "lucide-react";
 import {
-
   minimumGuards,
   generate,
   guards,
@@ -87,6 +86,7 @@ function App() {
         settings: snapshot(settings),
         scenario: c.id,
         mask,
+        baseline: origin,
         fork,
       });
       await rovo.open({
@@ -118,13 +118,20 @@ function App() {
   const cases = useMemo(() => generate(settings), [settings]);
   const before = useMemo(() => run(settings, 0, cases), [cases]);
   const after = useMemo(() => run(settings, mask, cases), [cases, mask]);
+  const [origin, compareFrom] = useState(0);
+  const investigatorBase = useMemo(
+    () => (origin ? run(settings, origin, cases) : before),
+    [origin, cases],
+  );
   const example = before.findings[finding].example;
   const c = cases[chosen ?? -1] ?? example ?? cases[0];
   const [fork, branch] = useState(0);
-  const a = replay(c, settings, 0),
-    b = replay(c, settings, mask, fork);
+  const [baseline, pin] = useState(0);
+  const a = replay(c, settings, origin),
+    b = replay(c, settings, mask, fork, origin);
+  const timeline = a.length >= b.length ? a : b;
   const diff = a.findIndex((step, i) => step.title !== b[i]?.title);
-  const pos = Math.min(position, a.length - 1);
+  const pos = Math.min(position, timeline.length - 1);
   const count = before.findings.filter((f) => f.count).length;
   const [proposal, propose] = useState<number>();
   useEffect(() => {
@@ -132,7 +139,7 @@ function App() {
   }, [settings]);
   useEffect(() => {
     if (!playing) return;
-    if (pos === a.length - 1 || page !== 2) {
+    if (pos === timeline.length - 1 || page !== 2) {
       play(false);
       return;
     }
@@ -183,6 +190,7 @@ function App() {
     };
   }, [settings]);
   function open(i: number) {
+    compareFrom(0);
     branch(0);
     select(i);
     choose(undefined);
@@ -191,6 +199,8 @@ function App() {
     go(2);
   }
   function simulate(s: Settings) {
+    compareFrom(0);
+    pin(0);
     branch(0);
     set(s);
     edit(s);
@@ -351,6 +361,7 @@ function App() {
                   value={chosen ?? -1}
                   onChange={(e) => {
                     branch(0);
+                    if (+e.target.value < 0) compareFrom(0);
                     choose(+e.target.value < 0 ? undefined : +e.target.value);
                     seek(0);
                     play(false);
@@ -375,7 +386,11 @@ function App() {
                     <div className="lane" key={lane}>
                       <h3>
                         {lane ? <GitBranch /> : <History />}
-                        {lane ? "With guards" : "Original"}
+                        {lane
+                          ? "Candidate"
+                          : origin
+                            ? "Pinned baseline"
+                            : "Original"}
                         <span
                           className={
                             fail
@@ -396,14 +411,18 @@ function App() {
                               : "Running"}
                         </span>
                       </h3>
-                      {a
+                      {timeline
                         .slice(
-                          Math.max(0, Math.min(a.length - 3, pos - 1)),
-                          Math.max(0, Math.min(a.length - 3, pos - 1)) + 3,
+                          Math.max(0, Math.min(timeline.length - 3, pos - 1)),
+                          Math.max(0, Math.min(timeline.length - 3, pos - 1)) +
+                            3,
                         )
                         .map((_, j) => {
                           const i =
-                              Math.max(0, Math.min(a.length - 3, pos - 1)) + j,
+                              Math.max(
+                                0,
+                                Math.min(timeline.length - 3, pos - 1),
+                              ) + j,
                             step = trace[i];
                           const Icon = !step
                             ? Pause
@@ -459,14 +478,14 @@ function App() {
                 })}
               </div>
               <div className="trace-map" aria-label="Trace overview">
-                {a.map((step, index) => (
+                {timeline.map((step, index) => (
                   <button
                     key={index}
                     title={
                       "Event " +
                       (index + 1) +
                       " · " +
-                      step.title +
+                      (a[index]?.title ?? "Stopped") +
                       " / " +
                       (b[index]?.title ?? "Stopped")
                     }
@@ -478,7 +497,7 @@ function App() {
                       seek(index);
                     }}
                   >
-                    {[step, b[index]].map((s, j) => (
+                    {[a[index], b[index]].map((s, j) => (
                       <span
                         key={j}
                         className={
@@ -486,7 +505,7 @@ function App() {
                             ? "stopped"
                             : s.fail !== undefined
                               ? "broken"
-                              : s.title !== step.title
+                              : s.title !== a[index]?.title
                                 ? "protected"
                                 : ""
                         }
@@ -510,7 +529,7 @@ function App() {
                   className="primary"
                   aria-label="Play or pause"
                   onClick={() => {
-                    if (pos === a.length - 1) seek(0);
+                    if (pos === timeline.length - 1) seek(0);
                     play(!playing);
                   }}
                 >
@@ -518,7 +537,7 @@ function App() {
                 </button>
                 <button
                   aria-label="Next"
-                  disabled={pos === a.length - 1}
+                  disabled={pos === timeline.length - 1}
                   onClick={() => seek(pos + 1)}
                 >
                   <SkipForward />
@@ -527,14 +546,14 @@ function App() {
                   aria-label="Event"
                   type="range"
                   min={0}
-                  max={a.length - 1}
+                  max={timeline.length - 1}
                   value={pos}
                   onChange={(e) => {
                     play(false);
                     seek(+e.target.value);
                   }}
                 />{" "}
-                {pos + 1} / {a.length}
+                {pos + 1} / {timeline.length}
               </div>
               <div className="reason">
                 <GitFork />
@@ -549,7 +568,7 @@ function App() {
                       ? a.slice(0, fork).some((s) => s.fail !== undefined)
                         ? "An earlier failure survives this fork. Move back to the first violation."
                         : "No enabled guard changes this scenario."
-                      : causes[a[diff].fail ?? finding]}
+                      : causes[a[diff]?.fail ?? b[diff]?.fail ?? finding]}
                   </p>
                 </div>
                 <button onClick={() => go(4)}>
@@ -557,7 +576,7 @@ function App() {
                   Investigate
                 </button>
               </div>
-              {a.some((step) => step.fail === 1) && (
+              {[...a, ...b].some((step) => step.fail === 1) && (
                 <Race key={c.id} deliveries={c.deliveries} />
               )}
             </section>
@@ -598,19 +617,29 @@ function App() {
             <Live />
           </div>
           <Comparison
+            key={JSON.stringify(settings)}
+            baseline={baseline}
+            pin={pin}
             settings={settings}
             cases={cases}
             mask={mask}
             failures={after.failures}
-            replay={(index) => {
+            replay={(index, flags) => {
+              compareFrom(baseline);
               choose(index);
               branch(0);
               play(false);
               seek(
                 Math.max(
                   0,
-                  replay(cases[index], settings, 0).findIndex(
-                    (s) => s.fail !== undefined,
+                  replay(
+                    cases[index],
+                    settings,
+                    flags ? mask : baseline,
+                  ).findIndex(
+                    (s) =>
+                      s.fail !== undefined &&
+                      (!flags || !!(flags & (1 << s.fail))),
                   ),
                 ),
               );
@@ -691,7 +720,10 @@ function App() {
           <div className="columns">
             <section>
               <h2>ContextVault</h2>
-              <p>Use fictional text only. Text stays local unless you explicitly send it to Rovo.</p>
+              <p>
+                Use fictional text only. Text stays local unless you explicitly
+                send it to Rovo.
+              </p>
               {settings.sensitivity !== undefined && (
                 <p className="coverage">
                   Restored suite ·{" "}
@@ -740,7 +772,7 @@ function App() {
               </button>
             </section>
             <section>
-              <Disclosure draft={draft}/>
+              <Disclosure draft={draft} />
               <Vault />
             </section>
           </div>
@@ -763,8 +795,8 @@ function App() {
               )}
               <h3>Guard comparison</h3>
               <p>
-                {before.failed} failing scenarios originally · {after.failed}{" "}
-                with the selected guards.
+                {investigatorBase.failed} failures in the baseline ·{" "}
+                {after.failed} with the selected guards.
               </p>
               {controls}
               <button

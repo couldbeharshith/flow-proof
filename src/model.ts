@@ -68,10 +68,17 @@ export type Step = {
   actor: string;
   fail?: number;
 };
-export function replay(c: Scenario, s: Settings, mask: number, fork = 0) {
+export const introduced = (was: number, now: number) => now & ~was;
+export function replay(
+  c: Scenario,
+  s: Settings,
+  mask: number,
+  fork = 0,
+  baseline = 0,
+) {
   const steps: Step[] = [];
   const enabled = (flag: number) =>
-    steps.length >= fork && Boolean(mask & flag);
+    Boolean((steps.length >= fork ? mask : baseline) & flag);
   function add(title: string, detail: string, actor: string, fail?: number) {
     steps.push({ title, detail, actor, fail });
   }

@@ -9,6 +9,12 @@ Update this file whenever work changes. Mark a box complete only after its accep
 - [x] Prepare a fictional app-reported issue in project FPAY. Five attempts before approval were rejected. After the assigned reviewer completed FPAY-1, five attempts created FPAY-2 once with four suppressions. Verify via both history and independent Jira search.
 - [x] Publish source, lockfile and handoff on main.
 
+## Next release
+
+- [x] Align the comparison UI and MCP on newly introduced violations. Seed 17, masks 3 → 1 now counts 413 cases including 212 with a pre-existing violation. Keep the pinned guard set in replay, forks and shared investigations.
+- [ ] Engineering workflows, release decisions, minimized witnesses, reusable cases and evidence export.
+- [ ] Recheck deployment, graph, agents, external tools, production UI and private demo.
+
 ## Expanded release checks
 
 - [x] Rechecked production 2.1.0 with the separate account on the original site. Browse allowed, both admin permissions denied. After granting Jira access and reloading, FPAY-6 and the FPAY-15 → FPAY-16 → FPAY-17 trace worked. No policy administrator marker or saved terms appeared and Save was disabled. No unauthorized write was attempted. Staging also loaded the new race control.

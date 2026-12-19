@@ -288,6 +288,7 @@ resolver.define("shareRun", async ({ payload }) => {
         Math.max(1, Number(payload.scenario) || 1),
       ),
       mask: Number(payload.mask) & 7,
+      baseline: Number(payload.baseline) & 7,
       fork: Math.max(0, Math.floor(Number(payload.fork) || 0)),
     },
     { ttl: { unit: "MINUTES", value: 60 } },
@@ -542,7 +543,8 @@ export async function investigate(input: {
     2000,
     Math.max(1, Math.floor(Number(input.count) || 1000)),
   );
-  let proposed = 7,
+  let baseline = 0,
+    proposed = 7,
     fork = 0;
   if (input.runId) {
     if (!/^[a-f\d-]{36}$/.test(input.runId)) throw Error("Invalid run ID");
@@ -551,17 +553,19 @@ export async function investigate(input: {
       scenario: number;
       mask: number;
       fork?: number;
+      baseline?: number;
     }>("run:" + input.runId);
     if (!saved) throw Error("Run expired. Open Rovo from FlowProof again.");
     settings = JSON.parse(saved.settings);
     input.scenario = saved.scenario;
     proposed = saved.mask;
+    baseline = saved.baseline ?? 0;
     fork = saved.fork ?? 0;
   }
   const cases = generate(settings);
   const selected = cases[Number(input.scenario) - 1];
-  const before = run(settings, 0, cases);
-  const outcomes = new Map([[0, before.failed]]);
+  const before = run(settings, baseline, cases);
+  const outcomes = new Map([[baseline, before.failed]]);
   function failures(m: number) {
     if (!outcomes.has(m)) outcomes.set(m, run(settings, m, cases).failed);
     return outcomes.get(m)!;
@@ -573,7 +577,7 @@ export async function investigate(input: {
     end?: number,
     start = 0,
   ) {
-    const steps = replay(c, settings, guard, start).slice(0, end);
+    const steps = replay(c, settings, guard, start, baseline).slice(0, end);
     return steps
       .map((s, i) => ({ ...s, event: i + 1 }))
       .filter(
@@ -593,13 +597,14 @@ export async function investigate(input: {
     proposedGuards: guards.filter((_, i) => proposed & (1 << i)),
     proposedFailures: failures(proposed),
     selected,
-    selectedTrace: selected ? evidence(selected, 0) : [],
+    baselineGuards: guards.filter((_, i) => baseline & (1 << i)),
+    selectedTrace: selected ? evidence(selected, baseline) : [],
     selectedForkEvent: fork + 1,
     selectedProposal: selected
       ? evidence(selected, proposed, undefined, fork)
       : [],
     selectedProposalStillFails: selected
-      ? replay(selected, settings, proposed, fork).some(
+      ? replay(selected, settings, proposed, fork, baseline).some(
           (step) => step.fail !== undefined,
         )
       : undefined,
@@ -615,7 +620,7 @@ export async function investigate(input: {
     findings: before.findings.map((f, i) => ({
       name: titles[i],
       count: f.count,
-      trace: f.example ? evidence(f.example, 0, f.length) : [],
+      trace: f.example ? evidence(f.example, baseline, f.length) : [],
     })),
     suggestions: guards.filter((_, i) => mask & (1 << i)),
     remaining: failures(mask),

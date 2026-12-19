@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   run,
+  introduced,
   guards,
   titles,
   type Scenario,
@@ -14,15 +15,18 @@ export function Comparison({
   mask,
   failures,
   replay,
+  baseline,
+  pin,
 }: {
   cases: Scenario[];
   settings: Settings;
   mask: number;
   failures: number[];
-  replay: (index: number) => void;
+  replay: (index: number, flags: number) => void;
+  baseline: number;
+  pin: (n: number) => void;
 }) {
-  const [baseline, pin] = useState(0),
-    [filter, show] = useState("All"),
+  const [filter, show] = useState("All"),
     [offset, move] = useState(0);
   const original = useMemo(
     () => run(settings, baseline, cases),
@@ -31,16 +35,15 @@ export function Comparison({
   const rows = cases.map((scenario, index) => {
     const was = original.failures[index],
       now = failures[index];
-    const change =
-      now & ~was
-        ? "New"
-        : now
-          ? "Remaining"
-          : was
-            ? "Fixed"
-            : settings.plan
-              ? "Unverified"
-              : "Clear";
+    const change = introduced(was, now)
+      ? "New"
+      : now
+        ? "Remaining"
+        : was
+          ? "Fixed"
+          : settings.plan
+            ? "Unverified"
+            : "Clear";
     return { scenario, change, was, now, index };
   });
   const totals = [
@@ -112,7 +115,7 @@ export function Comparison({
         <button
           key={r.index}
           className="record"
-          onClick={() => replay(r.index)}
+          onClick={() => replay(r.index, introduced(r.was, r.now))}
         >
           <b>PAY-{r.scenario.id}</b>
           <span>{names(r.was)}</span>
@@ -140,8 +143,7 @@ export function Comparison({
         </button>
       </div>
       <small>
-        Select a payment to replay the original unguarded events against the
-        current guards.
+        Select a case to replay the baseline against the current guards.
       </small>
     </section>
   );

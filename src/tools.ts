@@ -7,6 +7,7 @@ import {
   minimumGuards,
   titles,
   classify,
+  introduced,
 } from "./model";
 import { compareSchedules } from "./race";
 import { preview } from "./context";
@@ -54,7 +55,8 @@ export function comparePolicies(i: Inputs) {
     before: old.failed,
     after: next.failed,
     fixed: old.failures.filter((v, j) => v && !next.failures[j]).length,
-    newFailures: next.failures.filter((v, j) => v && !old.failures[j]).length,
+    newFailures: next.failures.filter((v, j) => introduced(old.failures[j], v))
+      .length,
   };
 }
 export function replayFailure(i: Inputs) {

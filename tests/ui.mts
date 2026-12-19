@@ -44,13 +44,13 @@ try {
     await page.getByRole("button", { name: /^New [1-9]/ }).click();
     await page.locator(".record").first().click();
     assert.deepEqual(await page.locator(".node.now b").allTextContents(), [
-      "Ticket created",
+      "Duplicate suppressed",
       "Ticket created",
     ]);
     await page.locator("aside").getByLabel("Deduplicate by request").check();
-    await page.getByText(/First divergence at event/).waitFor();
+    await page.getByText(/Identical execution/).waitFor();
     assert.deepEqual(await page.locator(".node.now b").allTextContents(), [
-      "Ticket created",
+      "Duplicate suppressed",
       "Duplicate suppressed",
     ]);
     await click("Simulation Studio");

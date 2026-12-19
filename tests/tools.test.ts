@@ -7,6 +7,9 @@ test("read-only tools agree on a witness, guard removal and late forks", () => {
   expect(tools.comparePolicies({ baseline: 7, proposal: 5 }).newFailures).toBe(
     413,
   );
+  expect(tools.comparePolicies({ baseline: 3, proposal: 1 }).newFailures).toBe(
+    413,
+  );
   expect(tools.replayFailure({}).firstDifference).toBe(5);
   expect(tools.replayFailure({ fork: 6 }).firstDifference).toBeNull();
   expect(tools.simulateConcurrency({ burst: 2 }).duplicateSchedules).toBe(4);
