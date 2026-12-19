@@ -1,0 +1,232 @@
+export const titles = [
+  "Approval bypass",
+  "Duplicate tickets",
+  "Pricing disclosure",
+];
+export const guards = [
+  "Require independent approval",
+  "Deduplicate by request",
+  "Redact before sharing",
+];
+import type { Plan } from "./import";
+export const sample = {
+  count: 1000,
+  burst: 5,
+  limit: 10000,
+  aliases: "Orchid, spread curve, margin bands",
+  audience: "Finance",
+  note: "Vendor payment received. Orchid adjusts fees using private margin bands.",
+  seed: 17,
+  plan: undefined as Plan | undefined,
+  sensitivity: undefined as boolean | undefined,
+  order: "Mixed",
+};
+export type Settings = typeof sample;
+export type Scenario = {
+  id: number;
+  amount: number;
+  actor: string;
+  deliveries: number;
+  external: boolean;
+  reverse: boolean;
+  late: boolean;
+};
+export function generate(s: Settings) {
+  let state = s.seed | 0;
+  const random = () =>
+    (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+  return Array.from({ length: s.count }, (_, i) => ({
+    id: i + 1,
+    amount: [s.limit - 1, s.limit, s.limit + 1, Math.floor(random() * 50000)][
+      i % 4
+    ],
+    actor: ["Requester", "Finance", "No reviewer"][Math.floor(random() * 3)],
+    deliveries: i % 3 === 0 ? s.burst : 1 + Math.floor(random() * s.burst),
+    external: random() < 0.5,
+    reverse: random() < 0.5,
+    late: random() < 0.2,
+  })).map((c) => ({
+    ...c,
+    reverse: s.order === "Mixed" ? c.reverse : s.order === "Newest first",
+  }));
+}
+export function classify(s: Settings) {
+  const terms = s.aliases
+    .toLowerCase()
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const hits = terms.filter((t) => s.note.toLowerCase().includes(t));
+  if (
+    /(fee|pric|margin|spread)/i.test(s.note) &&
+    /(adjust|formula|model|calculat|band|curve)/i.test(s.note)
+  )
+    hits.push("pricing mechanics");
+  return [...new Set(hits)];
+}
+export type Step = {
+  title: string;
+  detail: string;
+  actor: string;
+  fail?: number;
+};
+export function replay(c: Scenario, s: Settings, mask: number, fork = 0) {
+  const steps: Step[] = [];
+  const enabled = (flag: number) =>
+    steps.length >= fork && Boolean(mask & flag);
+  function add(title: string, detail: string, actor: string, fail?: number) {
+    steps.push({ title, detail, actor, fail });
+  }
+  add(
+    "Request opened",
+    "PAY-" + c.id + " · $" + c.amount.toLocaleString("en-US"),
+    "Requester",
+  );
+  const path = s.plan?.paths[(c.id - 1) % s.plan.paths.length];
+  if (path)
+    for (const name of path.names.slice(0, -1))
+      add("Entered " + name, "Imported Jira transition", "Workflow");
+  const valid = c.actor === "Finance" && !c.late && (!path || path.reviewed);
+  const violation = c.amount >= s.limit && !valid;
+  const blocked = violation && enabled(1);
+  add(
+    blocked ? "Held for review" : "Payment approved",
+    path && !path.reviewed
+      ? "Approval status skipped"
+      : c.late
+        ? "Review arrives after processing"
+        : c.actor === "Requester"
+          ? "Requester signed own request"
+          : c.actor === "Finance"
+            ? "Independent review"
+            : "Review missing",
+    c.late ? "Automation" : c.actor,
+    violation && !blocked ? 0 : undefined,
+  );
+  if (blocked) return steps;
+  if (path)
+    add("Entered " + path.names.at(-1), "Completion reached", "Workflow");
+  if (s.plan?.create !== false) {
+    const ids = Array.from({ length: c.deliveries }, (_, i) => i + 1);
+    if (c.reverse) ids.reverse();
+    add(
+      "Deliveries received",
+      ids.length + " concurrent · first event #" + ids[0],
+      "Automation",
+    );
+    for (const id of ids) {
+      const repeat = id !== ids[0];
+      const suppressed = repeat && enabled(2);
+      add(
+        suppressed ? "Duplicate suppressed" : "Ticket created",
+        suppressed
+          ? "Existing operation PAY-" + c.id
+          : "Processing ticket OPS-" + c.id + "-" + id,
+        "Event " + id,
+        repeat && !suppressed ? 1 : undefined,
+      );
+    }
+  }
+  if (s.plan?.copy === false) return steps;
+  const risk =
+    c.external &&
+    s.audience !== "Public" &&
+    (s.sensitivity ?? classify(s).length > 0);
+  const redact = risk && enabled(4);
+  add(
+    redact ? "Safe summary copied" : "Description copied",
+    "PAY-" +
+      c.id +
+      " → " +
+      (c.external ? "External support" : "Finance") +
+      (redact ? " · details removed" : ""),
+    "Automation",
+    risk && !redact ? 2 : undefined,
+  );
+  return steps;
+}
+export function run(s: Settings, mask: number, cases = generate(s)) {
+  const findings = titles.map(() => ({
+    count: 0,
+    example: undefined as Scenario | undefined,
+    length: Infinity,
+    isolated: false,
+  }));
+  let failed = 0;
+  const failures = cases.map((c) => {
+    const steps = replay(c, s, mask);
+    let flags = 0;
+    findings.forEach((f, i) => {
+      const index = steps.findIndex((step) => step.fail === i);
+      if (index < 0) return;
+      flags |= 1 << i;
+      f.count++;
+      const isolated = !steps
+        .slice(0, index)
+        .some((step) => step.fail !== undefined);
+      if (
+        !f.example ||
+        (isolated && !f.isolated) ||
+        (isolated === f.isolated &&
+          (index + 1 < f.length ||
+            (index + 1 === f.length && c.deliveries < f.example.deliveries)))
+      ) {
+        f.length = index + 1;
+        f.example = c;
+        f.isolated = isolated;
+      }
+    });
+    if (flags) failed++;
+    return flags;
+  });
+  return { failed, findings, failures };
+}
+export type Workflow = {
+  name: string;
+  nodes: { id: string; name: string; done: boolean }[];
+  edges: { from: string; to: string; name: string }[];
+};
+export function inspect(w: Workflow) {
+  const reachable = new Set<string>(),
+    active = new Set<string>(),
+    warnings = new Set<string>();
+  function visit(id: string) {
+    if (active.has(id))
+      warnings.add(
+        "Possible cycle through " + w.nodes.find((n) => n.id === id)?.name,
+      );
+    if (reachable.has(id)) return;
+    reachable.add(id);
+    active.add(id);
+    const next = w.edges.filter((e) => e.from === id || e.from === "*");
+    const node = w.nodes.find((n) => n.id === id);
+    if (!next.length && node && !node.done)
+      warnings.add("Possible dead end at " + node.name);
+    next.forEach((e) => visit(e.to));
+    active.delete(id);
+  }
+  w.edges.filter((e) => e.from === "start").forEach((e) => visit(e.to));
+  if (!reachable.size) warnings.add("Initial status unknown");
+  else
+    w.nodes
+      .filter((n) => !reachable.has(n.id))
+      .forEach((n) => warnings.add("Unreachable from start · " + n.name));
+  return [...warnings];
+}
+export function bypass(w: Workflow, required: string) {
+  const queue = [["start"]],
+    seen = new Set<string>();
+  for (const path of queue) {
+    const id = path[path.length - 1];
+    if (id === required || seen.has(id)) continue;
+    seen.add(id);
+    if (w.nodes.some((n) => n.id === id && n.done))
+      return path
+        .slice(1)
+        .map((key) => w.nodes.find((n) => n.id === key)?.name ?? key);
+    for (const edge of w.edges)
+      if (edge.from === id || (id !== "start" && edge.from === "*"))
+        queue.push([...path, edge.to]);
+  }
+  return [];
+}

@@ -1,0 +1,8 @@
+/temp/
+/agent_temp/
+node_modules/
+.env
+.env.*
+!.env.example
+
+/web/dist/

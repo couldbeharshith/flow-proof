@@ -1,0 +1,681 @@
+import { useEffect, useMemo, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Activity,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Copy,
+  FileText,
+  GitBranch,
+  GitFork,
+  History,
+  Layers,
+  LockKeyhole,
+  PanelTop,
+  Pause,
+  Play,
+  RotateCcw,
+  ShieldCheck,
+  SkipBack,
+  SkipForward,
+  Sparkles,
+  UserRound,
+  X,
+  Workflow as Network,
+} from "lucide-react";
+import {
+  classify,
+  generate,
+  guards,
+  replay,
+  run,
+  sample,
+  titles,
+  type Settings,
+} from "../src/model";
+import { Live } from "./Tools";
+import { Studio } from "./Studio";
+import "@fontsource-variable/inter/index.css";
+import "./style.css";
+const tabs = [
+  "Overview",
+  "Simulation Studio",
+  "Time Travel",
+  "Security Center",
+  "Rovo Investigator",
+];
+const icons = [PanelTop, Network, History, ShieldCheck, Sparkles];
+const causes = [
+  "A payment at or above the review threshold was released without an independent decision.",
+  "Two deliveries processed the same request without checking for an existing ticket.",
+  "An external support request received restricted pricing details from Finance.",
+];
+const marks = [UserRound, Copy, LockKeyhole];
+const hosted = window.self !== window.top;
+export async function invoke<T>(name: string, data: object) {
+  if (!hosted) throw Error("Open FlowProof inside Jira to use this action.");
+  const value = await (
+    await import("@forge/bridge")
+  ).invoke<T>(name, data as Record<string, unknown>);
+  return value && typeof value === "object" && "body" in value
+    ? value.body
+    : (value as T);
+}
+const readHistory = () => {
+  try {
+    return JSON.parse(
+      localStorage.getItem("regressions") || "[]",
+    ) as Settings[];
+  } catch {
+    return [];
+  }
+};
+function App() {
+  const [chatError, setChatError] = useState("");
+  async function investigate() {
+    try {
+      const { rovo } = await import("@forge/bridge");
+      await rovo.open({
+        type: "forge",
+        agentName: "FlowProof Investigator",
+        agentKey: "investigator",
+        prompt:
+          "Use the fictional registry. Run " +
+          settings.count +
+          " scenarios with seed " +
+          settings.seed +
+          ", $" +
+          settings.limit +
+          " threshold and a maximum of " +
+          settings.burst +
+          " deliveries. Explain scenario PAY-" +
+          c.id +
+          " and propose the smallest guard set.",
+      });
+      setChatError("");
+    } catch {
+      setChatError(
+        "Unable to open Chat here. Select FlowProof Investigator in Jira Rovo Chat.",
+      );
+    }
+  }
+  const [page, go] = useState(2),
+    [settings, set] = useState(sample),
+    [draft, edit] = useState(sample);
+  const [mask, patch] = useState(7),
+    [finding, select] = useState(1),
+    [position, seek] = useState(4),
+    [playing, play] = useState(false);
+  const [history, save] = useState(readHistory);
+  const [chosen, choose] = useState<number>();
+  const cases = useMemo(() => generate(settings), [settings]);
+  const before = useMemo(() => run(settings, 0, cases), [cases]);
+  const after = useMemo(() => run(settings, mask, cases), [cases, mask]);
+  const example = before.findings[finding].example;
+  const c = cases[chosen ?? -1] ?? example ?? cases[0];
+  const [fork, branch] = useState(0);
+  const a = replay(c, settings, 0),
+    b = replay(c, settings, mask, fork);
+  const diff = a.findIndex((step, i) => step.title !== b[i]?.title);
+  const pos = Math.min(position, a.length - 1);
+  const count = before.findings.filter((f) => f.count).length;
+  useEffect(() => {
+    if (!playing) return;
+    if (pos === a.length - 1 || page !== 2) {
+      play(false);
+      return;
+    }
+    const timer = setTimeout(() => seek(pos + 1), 850);
+    return () => clearTimeout(timer);
+  }, [pos, playing, page]);
+  useEffect(() => {
+    const safe = {
+      ...settings,
+      note: sample.note,
+      aliases: sample.aliases,
+      sensitivity: settings.sensitivity ?? classify(settings).length > 0,
+      plan: settings.plan
+        ? {
+            ...settings.plan,
+            name: "Saved Jira paths",
+            paths: settings.plan.paths.map((p) => ({
+              ...p,
+              names: p.names.map((_, i) => "Step " + (i + 1)),
+            })),
+          }
+        : undefined,
+    };
+    const next = [
+      safe,
+      ...history.filter((h) => JSON.stringify(h) !== JSON.stringify(safe)),
+    ];
+    save(next);
+    try {
+      localStorage.setItem("regressions", JSON.stringify(next));
+    } catch {}
+  }, [settings]);
+  function open(i: number) {
+    branch(0);
+    select(i);
+    choose(undefined);
+    seek(Math.max(0, (before.findings[i].length || 1) - 1));
+    play(false);
+    go(2);
+  }
+  function simulate(s: Settings) {
+    branch(0);
+    set(s);
+    edit(s);
+    choose(undefined);
+    play(false);
+    const results = run(s, 0);
+    const first = results.findings.findIndex((f) => f.count);
+    select(Math.max(0, first));
+    seek(first < 0 ? 0 : results.findings[first].length - 1);
+    go(0);
+  }
+  const controls = (
+    <div className="switches">
+      {guards.map((name, i) => (
+        <label key={name}>
+          <input
+            type="checkbox"
+            checked={!!(mask & (1 << i))}
+            onChange={() => patch(mask ^ (1 << i))}
+          />
+          {name}
+        </label>
+      ))}
+    </div>
+  );
+  const findings = (
+    <div className="findings">
+      {before.findings.map((f, i) => {
+        const Icon = marks[i];
+        return (
+          <button
+            key={i}
+            className={finding === i && page === 2 ? "picked" : ""}
+            disabled={!f.count}
+            onClick={() => open(i)}
+          >
+            <Icon />
+            <span>
+              {titles[i]}
+              <small>
+                {f.count} → {after.findings[i].count} affected
+              </small>
+            </span>
+            <ChevronRight />
+          </button>
+        );
+      })}
+    </div>
+  );
+  const summary = (
+    <div className="summary">
+      <span>{cases.length.toLocaleString()} scenarios</span>
+      <span className="bad">{before.failed} failed</span>
+      <ArrowRight />
+      <span className={after.failed ? "bad" : "good"}>
+        {after.failed} failed with guards
+      </span>
+    </div>
+  );
+  return (
+    <>
+      <header>
+        <strong>
+          <Layers />
+          FlowProof
+        </strong>
+        <nav>
+          {tabs.map((name, i) => {
+            const Icon = icons[i];
+            return (
+              <button
+                key={name}
+                className={page === i ? "active" : ""}
+                onClick={() => go(i)}
+              >
+                <Icon />
+                {name}
+              </button>
+            );
+          })}
+        </nav>
+      </header>
+      <main>
+        <div className="heading">
+          <div>
+            <small>
+              {settings.plan?.name ?? "Vendor payments"} <ChevronRight />{" "}
+              Simulation #{settings.seed}
+            </small>
+            <h1>{tabs[page]}</h1>
+          </div>
+          <button className="primary" onClick={() => simulate({ ...settings })}>
+            <Play />
+            Run {settings.count.toLocaleString()} scenarios
+          </button>
+        </div>
+        {settings.plan && (
+          <p className="coverage">
+            Modeled Jira paths · {settings.plan.paths.length} routes ·{" "}
+            {settings.count} unverified for live use.{" "}
+            {settings.plan.unknown.join(" · ")}
+          </p>
+        )}
+        {page === 2 && (
+          <div className="workbench">
+            <aside>
+              <h3>
+                Findings <em>{count}</em>
+              </h3>
+              {findings}
+              <hr />
+              <h3>
+                <GitFork />
+                Proposed guards
+              </h3>
+              {controls}
+              <button
+                className="outline"
+                disabled={pos === fork}
+                onClick={() => {
+                  play(false);
+                  branch(pos);
+                }}
+              >
+                <GitFork />
+                Fork at event {pos + 1}
+              </button>
+              {fork > 0 && (
+                <button onClick={() => branch(0)}>
+                  Reset fork from event {fork + 1}
+                </button>
+              )}
+              <p>
+                {fork > 0 ? "Earlier events stay unchanged. " : ""}Suite totals
+                apply guards from the start.
+              </p>
+              <button className="outline" onClick={() => go(0)}>
+                Compare suite <ArrowRight />
+              </button>
+            </aside>
+            <section className="viewer">
+              <div className="bar">
+                <div>
+                  <h2>
+                    {chosen === undefined && example
+                      ? titles[finding]
+                      : "Scenario " + c.id}
+                  </h2>
+                  <small>
+                    PAY-{c.id} · ${c.amount.toLocaleString()} · {c.deliveries}{" "}
+                    deliveries
+                  </small>
+                </div>
+                <select
+                  aria-label="Replay scenario"
+                  value={chosen ?? -1}
+                  onChange={(e) => {
+                    branch(0);
+                    choose(+e.target.value < 0 ? undefined : +e.target.value);
+                    seek(0);
+                    play(false);
+                  }}
+                >
+                  <option value={-1}>
+                    {example ? "Shortest trace" : "First scenario"}
+                  </option>
+                  {cases.map((v) => (
+                    <option value={v.id - 1} key={v.id}>
+                      PAY-{v.id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="canvas">
+                {[a, b].map((trace, lane) => {
+                  const fail = trace
+                    .slice(0, pos + 1)
+                    .some((step) => step.fail !== undefined);
+                  return (
+                    <div className="lane" key={lane}>
+                      <h3>
+                        {lane ? <GitBranch /> : <History />}
+                        {lane ? "With guards" : "Original"}
+                        <span className={fail ? "bad" : "good"}>
+                          {fail
+                            ? "Failed"
+                            : pos >= trace.length - 1
+                              ? settings.plan
+                                ? "Unverified"
+                                : "Passed"
+                              : "Running"}
+                        </span>
+                      </h3>
+                      {a.slice(Math.max(0, pos - 1), pos + 2).map((_, j) => {
+                        const i = Math.max(0, pos - 1) + j,
+                          step = trace[i];
+                        const Icon = !step
+                          ? Pause
+                          : step.fail !== undefined
+                            ? X
+                            : i === 0
+                              ? FileText
+                              : i === 1
+                                ? UserRound
+                                : i === 2
+                                  ? Activity
+                                  : lane
+                                    ? Check
+                                    : Copy;
+                        return (
+                          <button
+                            key={i}
+                            onClick={() => {
+                              seek(i);
+                              play(false);
+                            }}
+                            className={
+                              "node " +
+                              (i === pos ? "now " : i > pos ? "future " : "") +
+                              (step?.fail !== undefined
+                                ? "error"
+                                : lane && i >= diff && diff >= 0
+                                  ? "safe"
+                                  : "")
+                            }
+                          >
+                            <i>
+                              <Icon />
+                            </i>
+                            <span>
+                              <small>
+                                {step?.actor ?? "Stopped"} · {i + 1}
+                              </small>
+                              <b>{step?.title ?? "No action"}</b>
+                              <small>
+                                {step?.detail ?? "Waiting for review"}
+                              </small>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="transport">
+                <button aria-label="Restart" onClick={() => seek(0)}>
+                  <RotateCcw />
+                </button>
+                <button
+                  aria-label="Previous"
+                  disabled={!pos}
+                  onClick={() => seek(pos - 1)}
+                >
+                  <SkipBack />
+                </button>
+                <button
+                  className="primary"
+                  aria-label="Play or pause"
+                  onClick={() => {
+                    if (pos === a.length - 1) seek(0);
+                    play(!playing);
+                  }}
+                >
+                  {playing ? <Pause /> : <Play />}
+                </button>
+                <button
+                  aria-label="Next"
+                  disabled={pos === a.length - 1}
+                  onClick={() => seek(pos + 1)}
+                >
+                  <SkipForward />
+                </button>
+                <input
+                  aria-label="Event"
+                  type="range"
+                  min={0}
+                  max={a.length - 1}
+                  value={pos}
+                  onChange={(e) => {
+                    play(false);
+                    seek(+e.target.value);
+                  }}
+                />{" "}
+                {pos + 1} / {a.length}
+              </div>
+              <div className="reason">
+                <GitFork />
+                <div>
+                  <b>
+                    {diff < 0
+                      ? "Identical execution"
+                      : "First divergence at event " + (diff + 1)}
+                  </b>
+                  <p>
+                    {diff < 0
+                      ? "No enabled guard changes this scenario."
+                      : causes[a[diff].fail ?? finding]}
+                  </p>
+                </div>
+                <button onClick={() => go(4)}>
+                  <Sparkles />
+                  Investigate
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+        {page === 0 && (
+          <div className="columns">
+            <section>
+              <h2>Regression comparison</h2>
+              {summary}
+              {findings}
+              <p>
+                {
+                  before.failures.filter((v, i) => v && !after.failures[i])
+                    .length
+                }{" "}
+                fixed · {after.failed} remaining ·{" "}
+                {
+                  after.failures.filter((v, i) => v && !before.failures[i])
+                    .length
+                }{" "}
+                new
+              </p>
+              {controls}
+            </section>
+            <Live />
+          </div>
+        )}
+        <div hidden={page !== 1}>
+          <div className="columns">
+            <section>
+              <h2>Payment policy</h2>
+              <p>
+                Choose a threshold, event order and delivery pattern. Imported
+                routes use synthetic actors and payment amounts.
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  simulate(draft);
+                }}
+              >
+                {(
+                  [
+                    ["limit", "Independent review from ($)", 1000000],
+                    ["burst", "Maximum simultaneous deliveries", 100],
+                    ["count", "Generated scenarios", 2000],
+                    ["seed", "Replay seed", 999999],
+                  ] as const
+                ).map(([k, label, max]) => (
+                  <label key={k}>
+                    {label}
+                    <input
+                      type="number"
+                      min="1"
+                      max={max}
+                      required
+                      value={draft[k] || ""}
+                      onChange={(e) => edit({ ...draft, [k]: +e.target.value })}
+                    />
+                  </label>
+                ))}
+                <label>
+                  Delivery order
+                  <select
+                    value={draft.order}
+                    onChange={(e) => edit({ ...draft, order: e.target.value })}
+                  >
+                    <option>Mixed</option>
+                    <option>Oldest first</option>
+                    <option>Newest first</option>
+                  </select>
+                </label>
+                <button className="primary">Generate and run</button>
+              </form>
+              <hr />
+              <h3>Regression library</h3>
+              <p>
+                Saved on this browser with text and status names removed.
+                Replays retain sensitivity decisions.
+              </p>
+              {history.map((h, i) => (
+                <button key={i} onClick={() => simulate(h)}>
+                  <History />#{h.seed} · {h.count} cases · ${h.limit} ·{" "}
+                  {h.burst} deliveries · {h.plan ? "Jira" : "Sample"} ·{" "}
+                  {h.order}
+                </button>
+              ))}
+            </section>
+            <Studio apply={(plan) => simulate({ ...settings, plan })} />
+          </div>
+        </div>
+        {page === 3 && (
+          <div className="columns">
+            <section>
+              <h2>ContextVault</h2>
+              <p>Use fictional text only. Custom text stays in this session.</p>
+              <label>
+                Restricted pricing concepts
+                <input
+                  value={draft.aliases}
+                  onChange={(e) => edit({ ...draft, aliases: e.target.value })}
+                />
+              </label>
+              <label>
+                Allowed audience
+                <select
+                  value={draft.audience}
+                  onChange={(e) => edit({ ...draft, audience: e.target.value })}
+                >
+                  <option>Finance</option>
+                  <option>Public</option>
+                </select>
+              </label>
+              <label>
+                Source description
+                <textarea
+                  value={draft.note}
+                  onChange={(e) => edit({ ...draft, note: e.target.value })}
+                />
+              </label>
+              <button
+                className="primary"
+                onClick={() =>
+                  simulate({
+                    ...settings,
+                    note: draft.note,
+                    aliases: draft.aliases,
+                    audience: draft.audience,
+                    sensitivity: undefined,
+                  })
+                }
+              >
+                Apply to simulation
+              </button>
+            </section>
+            <section>
+              <h2>Disclosure path</h2>
+              <p>Finance → External support</p>
+              <h3>Rule matches</h3>
+              <p>
+                {classify(draft).join(", ") ||
+                  "None detected · meaning unverified"}
+              </p>
+              <hr />
+              <h3>Protected preview</h3>
+              <blockquote>
+                {draft.audience === "Public" || !classify(draft).length
+                  ? draft.note
+                  : "Payment request received. Contact Finance for details."}
+              </blockquote>
+              <p>
+                Classification uses aliases and pricing context rules. Review
+                the destination before sharing.
+              </p>
+            </section>
+          </div>
+        )}
+        {page === 4 && (
+          <div className="columns">
+            <section>
+              <h2>Evidence for PAY-{c.id}</h2>
+              {a.map(
+                (step, i) =>
+                  step.fail !== undefined && (
+                    <p key={i}>
+                      Event {i + 1} · {causes[step.fail]}
+                    </p>
+                  ),
+              )}
+              {!a.some((step) => step.fail !== undefined) && (
+                <p>No violation in this trace.</p>
+              )}
+              <button className="outline" onClick={() => go(2)}>
+                Open replay
+              </button>
+            </section>
+            <section>
+              <h2>Ask FlowProof Investigator</h2>
+              <p>
+                In Jira, open Rovo Chat and select FlowProof Investigator. The
+                agent uses the fictional sample registry. This page shows
+                deterministic evidence.
+              </p>
+              <blockquote>
+                Run seed {settings.seed} with a ${settings.limit} threshold and{" "}
+                {settings.burst} deliveries. Explain the first failing event for
+                each rule and compare the smallest set of guards.
+              </blockquote>
+              <button
+                className="primary"
+                onClick={investigate}
+                disabled={!hosted}
+              >
+                <Sparkles />
+                Open Rovo Chat
+              </button>
+              <p>{chatError}</p>
+              <button
+                className="outline"
+                onClick={() => simulate({ ...settings, burst: 100 })}
+              >
+                Simulate 100 deliveries
+              </button>
+            </section>
+          </div>
+        )}
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

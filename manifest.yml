@@ -1,0 +1,98 @@
+modules:
+  jira:globalPage:
+    - key: flowproof
+      resource: ui
+      resolver:
+        function: resolver
+      title: FlowProof
+      layout: blank
+  rovo:agent:
+    - key: investigator
+      name: FlowProof Investigator
+      description: Investigate fictional vendor payment workflow failures.
+      prompt: |
+        Use investigate-payment for every simulation. Explain the shortest failing trace,
+        cite event numbers, and compare guard outcomes. Ask for the burst, seed or threshold
+        if needed. These are synthetic scenarios, never claim live coverage or apply changes.
+      conversationStarters:
+        - What happens with 100 concurrent requests?
+        - Which guards prevent disclosure and duplicate tickets?
+      actions:
+        - investigate-payment
+  rovo:mcp:
+    - key: flowproof-tools
+      name: FlowProof
+      tools:
+        - investigate-payment
+  automation:actionProvider:
+    - key: payment-provider
+      actions:
+        - protect-payment
+  action:
+    - key: investigate-payment
+      name: Investigate payment workflow
+      function: investigate
+      actionVerb: GET
+      description: Generate and replay payment failures, check exposure and compare fixes.
+      inputs:
+        count:
+          title: Scenario count
+          type: integer
+          required: false
+          description: Number of generated scenarios from 1 to 2000.
+        scenario:
+          title: Payment number
+          type: integer
+          required: false
+          description: Numeric part of the selected PAY identifier.
+        burst:
+          title: Concurrent deliveries
+          type: integer
+          required: false
+          description: Maximum number of deliveries from 1 to 100.
+        limit:
+          title: Approval threshold
+          type: integer
+          required: false
+          description: Payment amount in dollars requiring an independent reviewer.
+        seed:
+          title: Scenario seed
+          type: integer
+          required: false
+          description: Generator seed for replay.
+    - key: protect-payment
+      name: Create protected demo task
+      description: Create one processing task for a completed FlowProof demo issue.
+      actionVerb: CREATE
+      function: process
+      inputs:
+        issueKey:
+          title: Demo issue key
+          type: string
+          required: true
+          description: Completed source issue with flowproof-demo label.
+  function:
+    - key: investigate
+      handler: index.investigate
+    - key: process
+      handler: index.processPayment
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: ui
+    path: web/dist
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - manage:jira-configuration
+    - read:graph:issue:jira
+app:
+  rovo:
+    tag: flowprf
+    description: Replay vendor workflow failures and compare proposed protections.
+    keywords: [workflow, payment, replay, approval]
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6
