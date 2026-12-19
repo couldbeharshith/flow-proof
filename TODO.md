@@ -18,7 +18,7 @@ Update this file whenever work changes. Mark a box complete only after its accep
 - [x] Jira Automation created FPAY-8 from FPAY-7 in 2.95s. Audit e7bfbc8d-3d48-4886-9ef2-336ddef2d427 reported Success. Manual flow named FlowProof · Process reviewed payment.
 - [x] Development 2.9.0 passed the signed-in workflow, replay, Graph, source audit and library checks. Development 2.11.0 deployed with pinned comparison and explicit deferred confirmation. Reload Jira before testing it.
 - [x] Local checks passed on Node 24 with Bun. 13 tests and 89 assertions cover the model and mocked Forge handlers. These include 100 concurrent calls, denied permissions, changed approvals, lost responses, no or ambiguous matches and expired Rovo references. Chrome covered 1320, 832 and 390 pixel widths.
-- [ ] Run the expanded `node tests/jira.mts --create-demo` against development 2.11.0. Confirm saved suites survive refresh and a deferred receipt reconciles once. The first temporary browser session ended before these checks.
+- [x] Development 2.11.0 signed-in checks restored both suites on refresh. Five attempts for FPAY-9 gave one deferred receipt and four suppressions. History recovered FPAY-10, all five retries were suppressed and a separate JQL query returned only FPAY-10. This was deliberate deferral, not an induced outage.
 - [ ] Verify access from a separate limited-permission user. Do not invite anyone without approval. A denied action against a mock cannot establish real Jira access control.
 
 ## Product and release

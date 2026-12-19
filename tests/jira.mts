@@ -15,7 +15,9 @@ try {
     { waitUntil: "domcontentloaded" },
   );
   console.log(
-    "Sign in to the demo site in Chrome. This check never creates Jira issues.",
+    process.argv.includes("--create-demo")
+      ? "Sign in to create a fictional review request and processing task in FPAY."
+      : "Sign in to the demo site in Chrome. This check never creates Jira issues.",
   );
   const frame = page
     .frameLocator('iframe[src*="cdn.prod.atlassian-dev.net"]')
@@ -26,7 +28,30 @@ try {
     .getByText("Duplicate suppressed", { exact: true })
     .first()
     .waitFor({ timeout: 300000 });
-  await click("Simulation Studio");
+  async function openStudio() {
+    await frame
+      .getByText("Duplicate suppressed", { exact: true })
+      .first()
+      .waitFor();
+    for (let i = 0; i < 3; i++) {
+      await click("Simulation Studio");
+      try {
+        await frame
+          .getByText(/Current suite saved in Jira/)
+          .waitFor({ timeout: 8000 });
+        if (
+          await frame
+            .getByRole("button", { name: "Browse Jira workflows" })
+            .isVisible()
+        )
+          return;
+      } catch (error) {
+        if (i === 2) throw error;
+      }
+    }
+    throw Error("Jira did not finish loading Simulation Studio");
+  }
+  await openStudio();
   await click("Browse Jira workflows");
   await frame
     .locator("select")
@@ -61,7 +86,7 @@ try {
   await click("Simulation Studio");
   await frame.getByText(/Current suite saved in Jira/).waitFor();
   await page.reload({ waitUntil: "domcontentloaded" });
-  await click("Simulation Studio");
+  await openStudio();
   await frame
     .getByRole("button", { name: /#17 .* Jira .* Mixed/ })
     .first()
