@@ -95,7 +95,7 @@ async function checkJira() {
   await frame
     .getByLabel("Required approval status")
     .selectOption({ label: "In Progress" });
-  await frame.getByText("Potential bypass", { exact: true }).waitFor();
+  await frame.getByText("Potential bypass", { exact: true }).first().waitFor();
   await click("Run imported paths");
   await frame.getByRole("button", { name: /^Approval bypass/ }).click();
   await frame.getByText("Approval status skipped").first().waitFor();

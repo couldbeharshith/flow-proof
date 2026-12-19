@@ -27,6 +27,13 @@ try {
       .first()
       .waitFor();
     await check();
+    await page.getByText(/RaceGuard · Explore/).click();
+    await click("Finish A first");
+    await page.getByText("B skips").waitFor();
+    await check();
+    await click("Overlap reads");
+    await page.getByText("B creates").waitFor();
+    await page.getByText(/RaceGuard · Explore/).click();
     await click("Restart");
     await click("Next");
     await click("Fork at event 2");
@@ -55,6 +62,11 @@ try {
     await click("Security Center");
     await check();
     await page.getByLabel("Source description").fill("Private Orchid 109192");
+    await page.getByText(/Restricted · replace/).waitFor();
+    await page.getByLabel("Preview recipient").selectOption("Finance");
+    assert((await page.locator("blockquote").innerText()).includes("109192"));
+    await page.getByLabel("Preview recipient").selectOption("Vendor");
+    assert(!(await page.locator("blockquote").innerText()).includes("109192"));
     await click("Apply to simulation");
     assert(
       !(await page.evaluate(() =>

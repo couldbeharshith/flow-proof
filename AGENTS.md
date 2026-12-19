@@ -19,7 +19,7 @@ For restricted access checks use Node 24 and `node tests/jira.mts --production -
 
 The private video uses production browser recordings. Preserve smooth pointer motion, legible English captions and short transitions when recapturing. Do not substitute a slideshow. Use fresh fictional issues for every live race and verify creation independently by JQL.
 
-Production 2.0.0 is installed on the FPAY site. Use `bun tests/jira.mts --production` for a smoke test. Retrieve the current Jira link from [Distribution](https://developer.atlassian.com/console/myapps/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6/manage/distribution). Copy it without regenerating it. Keep the signed link private. Update [PRIVACY.md](PRIVACY.md) if data use changes. The owner approved production and judge sharing only. Do not submit to Marketplace or Devpost or publish the video without separate approval.
+Production 2.1.0 is installed on the FPAY site. Use `bun tests/jira.mts --production` for a smoke test. Retrieve the current Jira link from [Distribution](https://developer.atlassian.com/console/myapps/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6/manage/distribution). Copy it without regenerating it. Keep the signed link private. Update [PRIVACY.md](PRIVACY.md) if data use changes. The owner approved production and judge sharing only. Do not submit to Marketplace or Devpost or publish the video without separate approval.
 
 See the judge walkthrough and bonus prerequisites in [TODO.md](TODO.md). The local demo video is intentionally excluded from Git pending publication approval. Preserve the difference between a development or staging installation and a shareable production link.
 
@@ -33,7 +33,7 @@ For a fast demo, start on seed 17. Show PAY-6 event 5, then open Overview, pin t
 
 The live Jira Automation flow **FlowProof · Process reviewed payment** is manually triggered in FPAY. Its configuration is a separate Custom UI resource under `automation/`. Use **Use triggering work item** to bind the issue key and save the step. The automation runs through its configured account. Do not enable automatic triggering on unrelated spaces.
 
-The demo installation exposes one read-only tool through [Forge MCP](https://mcp.atlassian.com/forge/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6). Use OAuth consent on the demo site and list tools before invoking. The Jira write action must stay out of MCP and Rovo. No secrets are required in a local environment file.
+Production 2.1.0 exposes seven read-only simulation tools through [Forge MCP](https://mcp.atlassian.com/forge/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6). Use OAuth consent on the demo site and list tools before invoking. Use fictional examples only. The separate flowproof-judge-26.atlassian.net Jira Free installation has no FPAY fixtures. The Jira write action must stay out of MCP and Rovo. No secrets are required in a local environment file.
 
 ## The experience judges should remember
 

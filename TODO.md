@@ -14,7 +14,8 @@ Update this file whenever work changes. Mark a box complete only after its accep
 - [x] ContextVault local concept checks, audience preview and UI passed. Added opt-in semantic review, bounded two-hop tracing and Graph dependency roles. Server results still need live validation.
 
 - [x] Local race ordering and workflow branch checks passed on Node 24. Two deliveries yield six legal read/write orders, four with duplicates. Five yield 113,400. Studio can isolate exported rules and show observed checks.
-- [ ] Verify enhanced replay, Studio, ContextVault, dependency evidence and expanded agent tools after deployment.
+- [x] Development 2.14.0 verified FPAY-2 blocker, FPAY-6 disclosure and Rovo semantic review of fictional indirect fees. Deployed 2.1.0 to staging and production. Local 17 tests, 110 assertions and three screen widths passed.
+- [ ] Verify production OAuth calls for all seven read-only MCP tools and imported paths after deployment.
 - [ ] Recut private video against the expanded release after live verification.
 
 ## Next live checks
@@ -36,7 +37,7 @@ Update this file whenever work changes. Mark a box complete only after its accep
 - [x] Rovo investigated seed 41, 137 cases and burst 3 via an expiring redacted run reference. It matched 131 failed initially and 59 after independent review and redaction. Test snapshotting without sensitive text via `bun test`.
 - [x] Signed-in Chrome checks passed on development 2.13.0 and a clean staging 2.0.0 installation. Staging began with one built-in suite. Both imported FPAY, reproduced a bypass, compared pinned guards, replayed a regression, read FPAY-2's Graph dependency, flagged FPAY-6 and restored the imported suite after a reload.
 - [x] Production 2.0.0 deployed and installed on the demo site. Verified live PAY-6, published the privacy notice, enabled sharing with anyone for Jira and opened the signed Get app page as the owner.
-- [ ] Verify independent installation by a separate Jira site admin. A limited FPAY user can test the installed app but cannot prove fresh installation. Keep the signed link out of Git.
+- [x] Separate site admin installed via the signed Jira link on flowproof-judge-26.atlassian.net. Both production installations loaded 2.1.0, reproduced 413 new regressions without deduplication, replayed suppression, checked race orders and replaced vendor bank details. Suite save acknowledged on both sites.
 - [x] Replaced the slideshow with a private 119.57-second, 1080p30 captioned recording of production Jira. Reviewed sampled frames and decoded the full file. It shows live browser interactions with cuts between chapters, cursor cues, close-ups and fades. No audio. Keep FlowProof-demo.mp4 and FlowProof-judge-link.txt local.
 - [x] Production 2.0.0 owner checks passed for FPAY workflow import, skipped approval, suite restore after reload, new regressions, Rovo investigation (960 to 0 modeled failures), Graph FPAY-2 → FPAY-1, ContextVault FPAY-6 and live FPAY-13 → FPAY-14. Five attempts, four suppressions, one task confirmed via JQL. Preserve these issues. Local rerun passed 14 tests, 92 assertions and UI checks at 1320, 832 and 390 pixels.
 - [x] Development 2.13.0 rendered both timeline rows in Jira. The investigator correctly identified duplicate event 5 and fork event 6. A new live attempt group created only FPAY-12 for FPAY-11. Five attempts for FPAY-6 were blocked.
