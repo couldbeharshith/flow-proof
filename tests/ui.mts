@@ -1,0 +1,69 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+const server = await createServer({
+  root: "web",
+  server: { host: "127.0.0.1", port: 5274, strictPort: true },
+});
+await server.listen();
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  for (const width of [1320, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.setDefaultTimeout(5000);
+    await page.goto("http://127.0.0.1:5274");
+    const click = (name: string) =>
+      page.getByRole("button", { name, exact: true }).click();
+    const check = async () =>
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    await page
+      .getByText("Duplicate suppressed", { exact: true })
+      .first()
+      .waitFor();
+    await check();
+    await click("Restart");
+    await click("Next");
+    await click("Fork at event 2");
+    await click("Overview");
+    await check();
+    await click("Simulation Studio");
+    await check();
+    await page.getByLabel("Replay seed").fill("29");
+    await page.getByLabel("Generated scenarios").fill("200");
+    await click("Generate and run");
+    await page.getByText("200 scenarios", { exact: true }).waitFor();
+    await click("Security Center");
+    await check();
+    await page.getByLabel("Source description").fill("Private Orchid 109192");
+    await click("Apply to simulation");
+    assert(
+      !(await page.evaluate(() =>
+        localStorage.getItem("regressions")?.includes("109192"),
+      )),
+    );
+    await click("Rovo Investigator");
+    await check();
+    await click("Simulate 100 deliveries");
+    await page.reload();
+    await click("Simulation Studio");
+    await page
+      .getByText(/#29 .*100 deliveries/)
+      .first()
+      .waitFor();
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log(
+      width,
+      "five screens, replay, saved settings and redaction passed",
+    );
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}

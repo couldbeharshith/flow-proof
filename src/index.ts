@@ -81,13 +81,15 @@ resolver.define("graph", async ({ payload, context }) => {
   const issue = await json(
     await api
       .asUser()
-      .requestJira(route`/rest/api/3/issue/${payload.key}?fields=project`),
+      .requestJira(
+        route`/rest/api/3/issue/${payload.key}?fields=project,parent,issuelinks`,
+      ),
   );
   const result = await json(
     await api
       .asUser()
       .requestTeamworkGraph(
-        "query FlowProof_dependencies($id: ID!) { jiraWorkItemHierarchy(id: $id, kinds: [PARENT, BLOCKED_BY]) { edges { node { ... on JiraWorkItem { id } } } } }",
+        "query FlowProof_dependencies($id: ID!) { jiraWorkItemHierarchy(id: $id) { edges { node { ... on JiraWorkItem { id } } } } }",
         { id: "ari:cloud:jira:" + context.cloudId + ":issue/" + issue.id },
       ),
   );
@@ -102,24 +104,31 @@ resolver.define("graph", async ({ payload, context }) => {
     .filter((id: string) => /^\d+$/.test(id));
   if (!ids.length) return [];
   const related = await json(
-    await api
-      .asUser()
-      .requestJira(route`/rest/api/3/search/jql`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jql: "id in (" + ids.join(",") + ")",
-          fields: ["assignee", "status"],
-        }),
+    await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jql: "id in (" + ids.join(",") + ")",
+        fields: ["assignee", "status"],
       }),
+    }),
   );
-  return related.issues.map((i: any) =>
-    [
-      i.key,
-      i.fields.status.name,
-      i.fields.assignee?.displayName ?? "Unassigned",
-    ].join(" · "),
-  );
+  return related.issues
+    .filter(
+      (i: any) =>
+        issue.fields.parent?.key === i.key ||
+        issue.fields.issuelinks?.some(
+          (link: any) =>
+            link.inwardIssue?.key === i.key && link.type.name === "Blocks",
+        ),
+    )
+    .map((i: any) =>
+      [
+        i.key,
+        i.fields.status.name,
+        i.fields.assignee?.displayName ?? "Unassigned",
+      ].join(" · "),
+    );
 });
 type Receipt = { state: string; key?: string };
 resolver.define("sampleRequest", async ({ payload, context }) => {

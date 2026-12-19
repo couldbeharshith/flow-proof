@@ -13,8 +13,9 @@ Update this file whenever work changes. Mark a box complete only after its accep
 
 - [x] Development 2.4.0 found Software Simplified Workflow for Project FPAY across 98 workflows. The imported Backlog → Done bypass diverged at event 3 and all 1,000 modeled cases remained unverified for live use.
 - [x] Development 2.4.0 created FPAY-4 once for FPAY-3, blocked all five restricted FPAY-5 attempts and suppressed five retries for FPAY-1.
-- [ ] Verify a connected Jira blocker through Teamwork Graph. A successful REST fallback is insufficient.
-- [ ] Exercise an actual Automation rule and a Rovo MCP tool invocation independently of Rovo Chat.
+- [x] Development 2.6.0 returned FPAY-1 for FPAY-2 via Teamwork Graph IDs with Jira status, owner and link direction. The live schema rejects title and the kinds filter.
+- [x] External OAuth MCP client listed only investigate-payment_development and returned the PAY-6 trace. External exposure is enabled for this demo installation.
+- [ ] Execute the protected Jira Automation action and check the audit log.
 - [ ] Verify permission failures, duplicate history, uncertain outcomes, fresh-install onboarding and regression persistence.
 
 ## Product and release
