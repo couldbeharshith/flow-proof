@@ -1,4 +1,5 @@
 import { Vault } from "./Vault";
+import { Race } from "./Race";
 import { Comparison } from "./Comparison";
 import { snapshot } from "../src/evidence";
 import { useEffect, useMemo, useState } from "react";
@@ -555,6 +556,9 @@ function App() {
                   Investigate
                 </button>
               </div>
+              {a.some((step) => step.fail === 1) && (
+                <Race key={c.id} deliveries={c.deliveries} />
+              )}
             </section>
           </div>
         )}

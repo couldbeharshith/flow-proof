@@ -65,6 +65,8 @@ Use Node 24 with Bun. Run `bun run dev` for the local Custom UI and `bun run bui
 
 ## Implementation map and invariants
 
+- `src/race.ts` counts legal read-before-write schedules for up to five concurrent handlers. This is a separate non-atomic receipt model. Never interpret counts as failure probability. The larger burst control still simulates up to 100 deliveries. Imported paths use bounded traversal and Studio can isolate each enabled rule. Preserve unverified coverage for conditions and validators.
+
 - `src/model.ts` owns deterministic case generation and event replay. Guard bits 1, 2 and 4 are independent approval, operation deduplication and redaction. A late fork cannot undo earlier events. Count failed cases separately from overlapping rule violations. Keep a known safe control.
 - `src/import.ts` derives representative paths with and without review and recognizes selected Automation actions. Preserve evidence boundaries. Reaching a status alone cannot prove permission checks. Unknown rules, smart values and triggers stay visible as unverified.
 - `src/index.ts` hosts Forge resolvers, action handlers, conditional writes and reconciliation. Enforce permissions on the server. Never unlock uncertain operations solely because a search returned no results. History has 30-day retention. A Task, flowproof-demo label and independent reviewer transition are required. The flowproof-restricted label must block creation.

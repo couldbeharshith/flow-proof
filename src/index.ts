@@ -75,6 +75,17 @@ resolver.define("workflow", async ({ payload }) => {
         from,
         to: t.toStatusReference,
         name: t.name,
+        checks: [
+          ...(t.validators ?? []).map(
+            (v: any) => "Validator · " + (v.ruleKey ?? "custom"),
+          ),
+          ...(t.conditions?.conditions ?? []).map(
+            (v: any) => "Condition · " + (v.ruleKey ?? "group"),
+          ),
+          ...(t.conditions?.conditionGroups ?? []).map(
+            (v: any) => "Group · " + (v.operation ?? "nested"),
+          ),
+        ],
       })),
     ),
   };

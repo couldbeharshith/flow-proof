@@ -11,6 +11,40 @@
   --purple: #5744db;
   --muted: #656e83;
 }
+.interleave {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding: 14px 0;
+}
+.interleave ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  list-style-position: inside;
+  padding: 0;
+  gap: 5px;
+}
+.interleave li {
+  background: #f3f4fb;
+  border-radius: 6px;
+  padding: 12px 6px;
+  font-size: 13px;
+}
+.frequency {
+  display: grid;
+  grid-template-columns: 75px 1fr 68px;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.frequency progress {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--purple);
+}
+.frequency strong {
+  text-align: right;
+}
 button,
 input,
 select,

@@ -9,6 +9,12 @@ Update this file whenever work changes. Mark a box complete only after its accep
 - [x] Prepare a fictional app-reported issue in project FPAY. Five attempts before approval were rejected. After the assigned reviewer completed FPAY-1, five attempts created FPAY-2 once with four suppressions. Verify via both history and independent Jira search.
 - [x] Publish source, lockfile and handoff on main.
 
+## Expanded release checks
+
+- [x] Local race ordering and workflow branch checks passed on Node 24. Two deliveries yield six legal read/write orders, four with duplicates. Five yield 113,400. Studio can isolate exported rules and show observed checks.
+- [ ] Verify enhanced replay, Studio, ContextVault, dependency evidence and expanded agent tools after deployment.
+- [ ] Recut private video against the expanded release after live verification.
+
 ## Next live checks
 
 - [x] Development 2.4.0 found Software Simplified Workflow for Project FPAY across 98 workflows. The imported Backlog → Done bypass diverged at event 3 and all 1,000 modeled cases remained unverified for live use.

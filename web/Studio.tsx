@@ -31,6 +31,8 @@ export function Studio({ apply }: { apply: (p: Plan | undefined) => void }) {
       wait(false);
     }
   }
+  const [rule, selectRule] = useState(-1);
+  const effect = rules?.effects[rule] ?? rules;
   const routes = workflow ? paths(workflow, review) : [];
   const unknown = [
     "Transition conditions and validators",
@@ -88,6 +90,13 @@ export function Studio({ apply }: { apply: (p: Plan | undefined) => void }) {
                 ))}
             </select>
           </label>
+          {review && (
+            <p>
+              Bounded search · up to four routes per status and review state.
+              Repeated statuses, long paths and additional branches remain
+              unverified.
+            </p>
+          )}
           {review &&
             routes.map((p, i) => (
               <div className="route" key={i}>
@@ -117,6 +126,9 @@ export function Studio({ apply }: { apply: (p: Plan | undefined) => void }) {
               return (
                 <p key={i}>
                   {name(edge.from)} → {name(edge.to)} · {edge.name}
+                  {!!edge.checks?.length && (
+                    <small> · Unverified · {edge.checks.join(" · ")}</small>
+                  )}
                 </p>
               );
             })}
@@ -131,6 +143,7 @@ export function Studio({ apply }: { apply: (p: Plan | undefined) => void }) {
           onChange={async (e) => {
             const file = e.target.files?.[0];
             parse(undefined);
+            selectRule(-1);
             show("");
             if (!file) return;
             try {
@@ -142,12 +155,27 @@ export function Studio({ apply }: { apply: (p: Plan | undefined) => void }) {
           }}
         />
       </label>
-      {rules && (
-        <p>
-          {rules.names.join(", ")} ·{" "}
-          {rules.create ? "Creates tasks" : "No supported creation"} ·{" "}
-          {rules.copy ? "Copies description" : "No supported description copy"}
-        </p>
+      {rules && effect && (
+        <>
+          <label>
+            Automation scope
+            <select value={rule} onChange={(e) => selectRule(+e.target.value)}>
+              <option value={-1}>Combined possible effects</option>
+              {rules.effects.map((item, i) => (
+                <option key={i} value={i}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p>
+            {rules.names.join(", ")} ·{" "}
+            {effect.create ? "Creates tasks" : "No supported creation"} ·{" "}
+            {effect.copy
+              ? "Copies description"
+              : "No supported description copy"}
+          </p>
+        </>
       )}
       <p>Unverified · {unknown.join(" · ")}</p>
       <button
@@ -155,15 +183,15 @@ export function Studio({ apply }: { apply: (p: Plan | undefined) => void }) {
         disabled={
           !routes.length ||
           !review ||
-          (!rules?.create && !rules?.copy && !!rules)
+          (!effect?.create && !effect?.copy && !!effect)
         }
         onClick={() =>
           apply({
             name: workflow!.name,
             paths: routes,
             unknown,
-            create: rules?.create ?? true,
-            copy: rules?.copy ?? true,
+            create: effect?.create ?? true,
+            copy: effect?.copy ?? true,
           })
         }
       >

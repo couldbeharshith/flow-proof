@@ -8,24 +8,41 @@ export type Plan = {
   copy: boolean;
 };
 export function paths(w: Workflow, review: string): Path[] {
-  const queue = [{ id: "start", names: [] as string[], reviewed: false }],
-    seen = new Set<string>(),
+  const queue = [
+      {
+        id: "start",
+        names: [] as string[],
+        reviewed: false,
+        visited: [] as string[],
+      },
+    ],
+    seen = new Map<string, number>(),
     out: Path[] = [];
   for (const item of queue) {
     const key = JSON.stringify([item.id, item.reviewed]);
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const count = seen.get(key) ?? 0;
+    if (count >= 4 || item.names.length > 100) continue;
+    seen.set(key, count + 1);
     const node = w.nodes.find((n) => n.id === item.id);
     if (node?.done) {
-      out.push({ names: item.names, reviewed: item.reviewed });
+      if (
+        !out.some(
+          (p) =>
+            p.reviewed === item.reviewed &&
+            JSON.stringify(p.names) === JSON.stringify(item.names),
+        )
+      )
+        out.push({ names: item.names, reviewed: item.reviewed });
+      if (out.length === 200) break;
       continue;
     }
     for (const edge of w.edges) {
       if (edge.from !== item.id && !(edge.from === "*" && item.id !== "start"))
         continue;
       const dest = w.nodes.find((n) => n.id === edge.to);
-      if (dest)
+      if (dest && !item.visited.includes(dest.id) && queue.length < 10000)
         queue.push({
+          visited: [...item.visited, dest.id],
           id: dest.id,
           names: [...item.names, dest.name],
           reviewed: item.reviewed || dest.id === review,
@@ -68,13 +85,36 @@ export function automation(raw: unknown) {
       visit(child, depth + 1);
   }
   const names: string[] = [];
+  const effects: {
+    name: string;
+    create: boolean;
+    copy: boolean;
+    unknown: string[];
+  }[] = [];
   for (const rule of raw.rules) {
     if (rule.state === "DISABLED") continue;
+    create = false;
+    copy = false;
+    unknown.clear();
     names.push(String(rule.name));
     if (rule.trigger) unknown.add("Trigger timing");
     for (const c of rule.components ?? []) visit(c);
+    effects.push({
+      name: String(rule.name),
+      create,
+      copy,
+      unknown: [...unknown],
+    });
   }
   if (!names.length) throw Error("No enabled rules found.");
-  unknown.add("Destination permissions and smart values");
-  return { create, copy, names, unknown: [...unknown] };
+  const gaps = new Set(effects.flatMap((e) => e.unknown));
+  gaps.add("Destination permissions and smart values");
+  if (effects.length > 1) gaps.add("Interactions between rules");
+  return {
+    create: effects.some((e) => e.create),
+    copy: effects.some((e) => e.copy),
+    names,
+    effects,
+    unknown: [...gaps],
+  };
 }

@@ -203,7 +203,7 @@ export function minimumGuards(settings: Settings, cases = generate(settings)) {
 export type Workflow = {
   name: string;
   nodes: { id: string; name: string; done: boolean }[];
-  edges: { from: string; to: string; name: string }[];
+  edges: { from: string; to: string; name: string; checks?: string[] }[];
 };
 export function inspect(w: Workflow) {
   const reachable = new Set<string>(),

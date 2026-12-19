@@ -1,6 +1,31 @@
 import { test, expect } from "bun:test";
 import { generate, run, sample, replay, classify, inspect } from "../src/model";
 import { paths, automation } from "../src/import";
+import { compareSchedules } from "../src/race";
+
+test("counts legal read-write interleavings and separates rule effects", () => {
+  const two = compareSchedules(2);
+  expect([two.total, two.duplicateSchedules]).toEqual([6, 4]);
+  const five = compareSchedules(100);
+  expect(five.total).toBe(113400);
+  expect(five.enumeratedDeliveries).toBe(5);
+  expect(five.suppressedWithClaim).toBe(99);
+  const parsed = automation({
+    rules: [
+      { name: "A", components: [{ type: "jira.issue.create" }] },
+      {
+        name: "B",
+        components: [
+          { type: "jira.issue.comment", value: "{{issue.description}}" },
+        ],
+      },
+    ],
+  });
+  expect(parsed.effects.map((x) => [x.create, x.copy])).toEqual([
+    [true, false],
+    [false, true],
+  ]);
+});
 test("repeatable payment suite and all guard subsets", () => {
   const cases = generate(sample);
   expect(cases).toEqual(generate(sample));
