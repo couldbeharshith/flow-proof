@@ -6,8 +6,15 @@ const id = readFileSync("manifest.yml", "utf8").match(
 )?.[1];
 const origin = "https://one-atlas-w4m7c.atlassian.net";
 const limited = process.argv.includes("--limited");
-assert(!(limited && process.argv.includes("--create-demo")), "Limited checks are read only");
-assert(!(process.argv.includes("--production") && process.argv.includes("--staging")));
+assert(
+  !(limited && process.argv.includes("--create-demo")),
+  "Limited checks are read only",
+);
+assert(
+  !(
+    process.argv.includes("--production") && process.argv.includes("--staging")
+  ),
+);
 const environment = process.argv.includes("--production")
   ? "9f929433-3062-431c-a4e0-20a6c9983e15"
   : process.argv.includes("--staging")
@@ -26,6 +33,9 @@ async function checkJira() {
       ? "Sign in to create a fictional review request and processing task in FPAY."
       : "Sign in to the demo site in Chrome. This check never creates Jira issues.",
   );
+  console.log(
+    "If Jira asks for access, review Allow access and complete the consent popup.",
+  );
   const frame = page
     .frameLocator('iframe[src*="cdn.prod.atlassian-dev.net"]')
     .first();
@@ -36,12 +46,16 @@ async function checkJira() {
     .first()
     .waitFor({ timeout: 300000 });
   if (limited) {
-    const response = await page.request.get(origin + "/rest/api/3/mypermissions", {
-      params: {
-        projectKey: "FPAY",
-        permissions: "BROWSE_PROJECTS,ADMINISTER_PROJECTS,ADMINISTER,CREATE_ISSUES,ASSIGN_ISSUES,TRANSITION_ISSUES",
+    const response = await page.request.get(
+      origin + "/rest/api/3/mypermissions",
+      {
+        params: {
+          projectKey: "FPAY",
+          permissions:
+            "BROWSE_PROJECTS,ADMINISTER_PROJECTS,ADMINISTER,CREATE_ISSUES,ASSIGN_ISSUES,TRANSITION_ISSUES",
+        },
       },
-    });
+    );
     assert(response.ok(), "Could not verify Jira permissions");
     const { permissions } = await response.json();
     assert.equal(permissions.BROWSE_PROJECTS?.havePermission, true);
@@ -54,11 +68,22 @@ async function checkJira() {
     await click("Security Center");
     await frame.getByLabel("Source key").fill("FPAY-6");
     await click("Trace disclosure");
-    await frame.getByText(/FPAY-6 · Pricing mechanics/).waitFor();
+    await frame
+      .getByText(/FPAY-6 · Pricing mechanics/)
+      .waitFor({ timeout: 120000 });
+    await frame.getByLabel("Source key").fill("FPAY-15");
+    await click("Trace disclosure");
+    await frame
+      .getByText(/FPAY-15 → FPAY-16 → FPAY-17 .* Payment instructions/)
+      .waitFor();
     assert.equal(await frame.getByText(/Policy administrator ·/).count(), 0);
     await frame.getByText("Project policy · administrators").click();
     assert.equal(await frame.getByLabel("Additional terms").inputValue(), "");
-    assert(await frame.getByRole("button", { name: "Save project policy" }).isDisabled());
+    assert(
+      await frame
+        .getByRole("button", { name: "Save project policy" })
+        .isDisabled(),
+    );
     console.log("Non-admin replay, disclosure and policy UI checks passed.");
     return;
   }
@@ -85,6 +110,11 @@ async function checkJira() {
     }
     throw Error("Jira did not finish loading Simulation Studio");
   }
+  await frame.getByText(/RaceGuard · Explore/).click();
+  await click("Finish A first");
+  await frame.getByText("B skips").waitFor();
+  await click("Overlap reads");
+  await frame.getByText("B creates").waitFor();
   await openStudio();
   await click("Browse Jira workflows");
   await frame

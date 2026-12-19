@@ -15,8 +15,10 @@ Update this file whenever work changes. Mark a box complete only after its accep
 
 - [x] Local race ordering and workflow branch checks passed on Node 24. Two deliveries yield six legal read/write orders, four with duplicates. Five yield 113,400. Studio can isolate exported rules and show observed checks.
 - [x] Development 2.14.0 verified FPAY-2 blocker, FPAY-6 disclosure and Rovo semantic review of fictional indirect fees. Deployed 2.1.0 to staging and production. Local 17 tests, 110 assertions and three screen widths passed.
-- [ ] Verify production OAuth calls for all seven read-only MCP tools and imported paths after deployment.
-- [ ] Recut private video against the expanded release after live verification.
+- [x] Production 2.1.0 imported FPAY with two potential bypass paths and live coverage unverified. Rovo returned 516, 863 and 492 overlapping findings. The new Free installation simulated a burst limit of 100, with 993 failing scenarios reduced to zero by guards.
+- [x] OAuth client listed and called all seven unsuffixed production tools. Replay diverged at event five. Five-delivery analysis counted 100,800 duplicate-producing orders of 113,400. The original site also lists development variants.
+- [x] FPAY-15 blocked five premature attempts. After approval one deferred receipt reconciled to FPAY-16, four competitors and all five retries were suppressed. Independent JQL returned FPAY-16 only. FPAY-17 blocked five approved attempts due to payment instructions. Security Center traced the two visible links from FPAY-15 via FPAY-16 to FPAY-17.
+- [x] New private FlowProof-demo.mp4 combines production recordings including live race order controls, recipient changes and two-hop tracing. 148.1 seconds, 1080p30 with English captions and offline synthetic narration. Full decode and sampled frames checked. Review narration before publishing.
 
 ## Next live checks
 
@@ -38,11 +40,23 @@ Update this file whenever work changes. Mark a box complete only after its accep
 - [x] Signed-in Chrome checks passed on development 2.13.0 and a clean staging 2.0.0 installation. Staging began with one built-in suite. Both imported FPAY, reproduced a bypass, compared pinned guards, replayed a regression, read FPAY-2's Graph dependency, flagged FPAY-6 and restored the imported suite after a reload.
 - [x] Production 2.0.0 deployed and installed on the demo site. Verified live PAY-6, published the privacy notice, enabled sharing with anyone for Jira and opened the signed Get app page as the owner.
 - [x] Separate site admin installed via the signed Jira link on flowproof-judge-26.atlassian.net. Both production installations loaded 2.1.0, reproduced 413 new regressions without deduplication, replayed suppression, checked race orders and replaced vendor bank details. Suite save acknowledged on both sites.
-- [x] Replaced the slideshow with a private 119.57-second, 1080p30 captioned recording of production Jira. Reviewed sampled frames and decoded the full file. It shows live browser interactions with cuts between chapters, cursor cues, close-ups and fades. No audio. Keep FlowProof-demo.mp4 and FlowProof-judge-link.txt local.
+- [x] Superseded the old silent draft. Keep FlowProof-demo.mp4 and FlowProof-judge-link.txt local.
 - [x] Production 2.0.0 owner checks passed for FPAY workflow import, skipped approval, suite restore after reload, new regressions, Rovo investigation (960 to 0 modeled failures), Graph FPAY-2 → FPAY-1, ContextVault FPAY-6 and live FPAY-13 → FPAY-14. Five attempts, four suppressions, one task confirmed via JQL. Preserve these issues. Local rerun passed 14 tests, 92 assertions and UI checks at 1320, 832 and 390 pixels.
 - [x] Development 2.13.0 rendered both timeline rows in Jira. The investigator correctly identified duplicate event 5 and fork event 6. A new live attempt group created only FPAY-12 for FPAY-11. Five attempts for FPAY-6 were blocked.
 - [x] Prepare English judge steps and bonus evidence below. Rechecked the [rules](https://codegeist2026.devpost.com/rules) and [resources](https://codegeist2026.devpost.com/resources). Deadline is December 22, 2026 at noon Pacific, 20:00 UTC.
 - [ ] Obtain owner approval for public video, Marketplace submission and Devpost submission. Supply judge link, public YouTube URL, Forge explanation, category, bonus evidence and full setup steps. A local draft is not a submission.
+
+## Submission draft for owner review
+
+**Apps for Software Teams** · FlowProof — Break your workflows before they break your business.
+
+A vendor payment enters Jira twice. A reviewer can approve their own request. A copy to external support carries confidential pricing. How would a software team catch those regressions before shipping an automation change?
+
+FlowProof turns a proposed change into a repeatable test. Replay the same events in Workflow Time Travel, fork at the first divergence and compare the results. Pin a baseline and every new regression opens directly in the debugger. In the fictional example, removing one guard reintroduces 413 failures. Teams can change the seed and policy themselves.
+
+Forge hosts the Custom UI, resolvers and protected Jira Automation action. RaceGuard uses a conditional Forge storage write to claim a request. ContextVault evaluates the proposed destination and protects task creation with deterministic rules. Rovo explains evidence and suggests a rewrite on request. A human decides which corrections to try. The app neither moves money nor intercepts unrelated Jira actions.
+
+For the live evidence, we deliberately deferred confirmation of an approved task. Jira search found one task, FlowProof recovered its key, and five retries were suppressed. Imported paths remain unverified wherever Jira permissions, rule execution or actors cannot be established. The built-in demonstration needs no test fixtures on the judge's site.
 
 ## Judge walkthrough
 
@@ -55,9 +69,13 @@ FlowProof helps software teams decide whether a Jira workflow change is safe to 
 5. For a live task, use a disposable company-managed project with Task, no extra required fields and a Done transition. Give the reviewer browse, create, assign and transition permissions and ensure the Forge app can create and assign tasks. In Overview choose Prepare a fictional Jira request. Enter the project key, create a request and open it. The assigned reviewer must move it to Done. Return and confirm the five attempts. Expect one task and four suppressions. Check history. A second attempt group suppresses all five. Repeat on a fresh restricted request to verify a block.
 6. In Security Center, trace a visible source with direct links. Check a fictional pricing description. Only project or Jira administrators can add terms to the live policy. Service access and permissions determine which links appear.
 
+For first use, if Jira prompts for access, review Allow access and finish consent in the popup. Reload FlowProof after granting access if needed.
+
 ## Bonus evidence
 
 - **Agents.** On a site with Rovo Chat enabled, open Rovo Investigator and select Open Rovo Chat. The agent calls the simulation action with a one-hour redacted reference. Verify counts against Overview. Find smallest fix checks guard subsets. Applying a proposal affects simulation only.
 - **MCP.** An administrator enables the app's MCP tools under Connected apps. Connect an OAuth-compatible client to the endpoint in AGENTS.md and list tools. Invoke the returned investigation tool with seed 17, count 1000, burst 5, limit 10000 and scenario 6. Inspect the duplicate trace and suggested guards. No Jira write tool is exposed.
 - **Teamwork Graph.** Link two visible issues with Blocks. Enter the blocked key in Overview and choose Find blockers in Teamwork Graph. The Forge query reads related IDs and Jira supplies the authorized status and owner. Indexing may take time.
+- **External tools.** Select the production installation in Connected apps → View app details → Enable tools. Authorize the client for that site. Use unsuffixed names when several installations share a site. Try generate-tests, replay-failure (scenario 6), simulate-concurrency (burst 5), compare-workflows (baseline 7 and proposal 5), check-data-exposure (example “beneficiary changed bank details”), suggest-policy-fix and investigate-payment. Guard bits are 1 for approval, 2 for deduplication and 4 for redaction.
+- **Jira Automation.** In the disposable space, create a manual rule. Add the FlowProof protected payment action, select Use triggering work item and save the step. Choose an actor with browse and create access. Run only on an approved, labeled fictional source that no other installation has processed. Inspect the audit log and the history in the matching installation.
 - **Marketplace.** Claim only with a listing link or review ticket. Preserve judge installation access before applying.

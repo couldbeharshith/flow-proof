@@ -15,6 +15,8 @@ The canonical repository is [couldbeharshith/flow-proof](https://github.com/coul
 
 ## Verification on each machine
 
+Keep the production fixtures FPAY-15 → FPAY-16 → FPAY-17 intact. They cover deferred confirmation and two-hop disclosure. If the Jira host prompts for access, the tester must review the consent popup. Do not classify consent timeouts as policy denial. The private demo includes original production footage and 2.1.0 captures with an offline synthetic English voice.
+
 For restricted access checks use Node 24 and `node tests/jira.mts --production --limited`. Sign in as a separate Jira user with FPAY browse access and neither Jira nor project administration. Do not combine with `--create-demo`. The existing non-admin tester can create, assign and transition issues. Recheck actual permissions before reporting coverage. The script checks policy UI visibility without attempting a write. See TODO.md for the separate judge installation check.
 
 The private video uses production browser recordings. Preserve smooth pointer motion, legible English captions and short transitions when recapturing. Do not substitute a slideshow. Use fresh fictional issues for every live race and verify creation independently by JQL.
