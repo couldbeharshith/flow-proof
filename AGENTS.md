@@ -15,7 +15,7 @@ The canonical repository is [couldbeharshith/flow-proof](https://github.com/coul
 
 ## Verification on each machine
 
-For restricted access checks use Node 24 and `node tests/jira.mts --production --limited`. Sign in as a separate Jira user with FPAY browse access and neither Jira nor project administration. Do not combine with `--create-demo`. Confirm actual permissions before reporting coverage. See TODO.md for the outstanding independent checks.
+For restricted access checks use Node 24 and `node tests/jira.mts --production --limited`. Sign in as a separate Jira user with FPAY browse access and neither Jira nor project administration. Do not combine with `--create-demo`. The existing non-admin tester can create, assign and transition issues. Recheck actual permissions before reporting coverage. The script checks policy UI visibility without attempting a write. See TODO.md for the separate judge installation check.
 
 The private video uses production browser recordings. Preserve smooth pointer motion, legible English captions and short transitions when recapturing. Do not substitute a slideshow. Use fresh fictional issues for every live race and verify creation independently by JQL.
 

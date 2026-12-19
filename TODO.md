@@ -19,7 +19,7 @@ Update this file whenever work changes. Mark a box complete only after its accep
 - [x] Development 2.9.0 passed the signed-in workflow, replay, Graph, source audit and library checks. Development 2.11.0 deployed with pinned comparison and explicit deferred confirmation. Reload Jira before testing it.
 - [x] Local checks passed on Node 24 with Bun. 14 tests and 92 assertions cover the model and mocked Forge handlers. These include 100 concurrent calls, denied permissions, changed approvals, lost responses, no or ambiguous matches, late forks and expired Rovo references. Chrome covered 1320, 832 and 390 pixel widths.
 - [x] Development 2.11.0 signed-in checks restored both suites on refresh. Five attempts for FPAY-9 gave one deferred receipt and four suppressions. History recovered FPAY-10, all five retries were suppressed and a separate JQL query returned only FPAY-10. This was deliberate deferral, not an induced outage.
-- [ ] Run `node tests/jira.mts --production --limited` with a separate non-admin Jira user who can browse FPAY and FPAY-6. It checks Jira permissions, replay, disclosure, empty policy terms and disabled Save. This checks UI visibility only. Do not invite anyone without approval. The owner has ADMINISTER and cannot establish the non-admin result.
+- [x] Production 2.0.0 passed `node tests/jira.mts --production --limited` in isolated Chrome with a separate account. Jira confirmed FPAY browse access and denied ADMINISTER and ADMINISTER_PROJECTS. Replay loaded, FPAY-6 showed Pricing mechanics, the administrator indicator was absent, additional terms were empty and Save was disabled. Jira allowed create, assign and transition. This verifies non-admin UI behavior only. No policy write was attempted.
 
 ## Product and release
 
