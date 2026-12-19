@@ -12,6 +12,7 @@ import {
   guards,
   Workflow,
   generate,
+  guardOptions,
 } from "./model";
 const resolver = new Resolver();
 async function json(
@@ -244,6 +245,7 @@ resolver.define("shareRun", async ({ payload }) => {
         Math.max(1, Number(payload.scenario) || 1),
       ),
       mask: Number(payload.mask) & 7,
+      fork: Math.max(0, Math.floor(Number(payload.fork) || 0)),
     },
     { ttl: { unit: "MINUTES", value: 60 } },
   );
@@ -497,41 +499,45 @@ export async function investigate(input: {
     2000,
     Math.max(1, Math.floor(Number(input.count) || 1000)),
   );
-  let proposed = 7;
+  let proposed = 7,
+    fork = 0;
   if (input.runId) {
     if (!/^[a-f\d-]{36}$/.test(input.runId)) throw Error("Invalid run ID");
     const saved = await kvs.get<{
       settings: string;
       scenario: number;
       mask: number;
+      fork?: number;
     }>("run:" + input.runId);
     if (!saved) throw Error("Run expired. Open Rovo from FlowProof again.");
     settings = JSON.parse(saved.settings);
     input.scenario = saved.scenario;
     proposed = saved.mask;
+    fork = saved.fork ?? 0;
   }
   const cases = generate(settings);
   const selected = cases[Number(input.scenario) - 1];
   const before = run(settings, 0, cases);
-  const options = Array.from({ length: 8 }, (_, i) => i).sort(
-    (a, b) =>
-      a.toString(2).replaceAll("0", "").length -
-      b.toString(2).replaceAll("0", "").length,
-  );
   const outcomes = new Map([[0, before.failed]]);
   function failures(m: number) {
     if (!outcomes.has(m)) outcomes.set(m, run(settings, m, cases).failed);
     return outcomes.get(m)!;
   }
-  const mask = options.find((m) => !failures(m)) ?? 7;
-  function evidence(c: (typeof cases)[number], guard: number, end?: number) {
-    const steps = replay(c, settings, guard).slice(0, end);
+  const mask = guardOptions.find((m) => !failures(m)) ?? 7;
+  function evidence(
+    c: (typeof cases)[number],
+    guard: number,
+    end?: number,
+    start = 0,
+  ) {
+    const steps = replay(c, settings, guard, start).slice(0, end);
     return steps
       .map((s, i) => ({ ...s, event: i + 1 }))
       .filter(
         (s, i) =>
           i < 4 ||
           i === steps.length - 1 ||
+          i === start ||
           (steps.findIndex((v) => v.title === s.title) === i &&
             s.actor !== "Workflow"),
       )
@@ -545,6 +551,15 @@ export async function investigate(input: {
     proposedFailures: failures(proposed),
     selected,
     selectedTrace: selected ? evidence(selected, 0) : [],
+    selectedForkEvent: fork + 1,
+    selectedProposal: selected
+      ? evidence(selected, proposed, undefined, fork)
+      : [],
+    selectedProposalStillFails: selected
+      ? replay(selected, settings, proposed, fork).some(
+          (step) => step.fail !== undefined,
+        )
+      : undefined,
     correctedTrace: selected ? evidence(selected, mask) : [],
     settings: {
       seed: settings.seed,

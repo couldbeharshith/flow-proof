@@ -750,3 +750,55 @@ span.pending {
     padding: 14px;
   }
 }
+.trace-map {
+  display: flex;
+  padding: 10px 18px 0;
+  gap: 1px;
+}
+.trace-map button {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 3px;
+}
+.trace-map span {
+  height: 5px;
+  background: #c5ccde;
+  border-radius: 2px;
+}
+.trace-map .broken {
+  background: #d7415c;
+}
+.trace-map .protected {
+  background: #169876;
+}
+.trace-map .stopped {
+  background: #eef0f5;
+}
+.trace-map button[aria-current] {
+  outline: 2px solid var(--purple);
+  outline-offset: 1px;
+}
+.trace-map .forked {
+  border-left: 3px solid var(--purple);
+}
+.impact {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0;
+}
+.impact span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.impact b {
+  display: block;
+  color: #292452;
+  font-size: 22px;
+  letter-spacing: -0.6px;
+}

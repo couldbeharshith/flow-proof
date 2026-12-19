@@ -170,3 +170,16 @@ test("Rovo tool respects a redacted snapshot and rejects expired IDs", async () 
   data.clear();
   await expect(investigate({ runId })).rejects.toThrow("expired");
 });
+test("late forks cannot erase earlier duplicate side effects", async () => {
+  const { sample } = await import("../src/model");
+  const runId = await call("shareRun", {
+    settings: sample,
+    mask: 7,
+    scenario: 6,
+    fork: 5,
+  });
+  const r = await investigate({ runId });
+  expect(r.proposedFailures).toBe(0);
+  expect(r.selectedForkEvent).toBe(6);
+  expect(r.selectedProposalStillFails).toBe(true);
+});

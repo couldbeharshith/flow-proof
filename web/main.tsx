@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import {
   classify,
+  minimumGuards,
   generate,
   guards,
   replay,
@@ -84,6 +85,7 @@ function App() {
         settings: snapshot(settings),
         scenario: c.id,
         mask,
+        fork,
       });
       await rovo.open({
         type: "forge",
@@ -92,7 +94,7 @@ function App() {
         prompt:
           "Investigate FlowProof runId " +
           runId +
-          " with investigate-payment. Explain the selected payment, cite trace events, compare proposed failures to original and recommend the smallest guard set. Never apply changes.",
+          " with investigate-payment. Cite selected trace events. Explain the selected fork separately from the suite, which starts at event one. Compare original and proposed failure counts. Recommend the smallest guard set. Never apply changes.",
       });
       setChatError("");
     } catch {
@@ -122,6 +124,10 @@ function App() {
   const diff = a.findIndex((step, i) => step.title !== b[i]?.title);
   const pos = Math.min(position, a.length - 1);
   const count = before.findings.filter((f) => f.count).length;
+  const [proposal, propose] = useState<number>();
+  useEffect(() => {
+    propose(undefined);
+  }, [settings]);
   useEffect(() => {
     if (!playing) return;
     if (pos === a.length - 1 || page !== 2) {
@@ -450,6 +456,43 @@ function App() {
                   );
                 })}
               </div>
+              <div className="trace-map" aria-label="Trace overview">
+                {a.map((step, index) => (
+                  <button
+                    key={index}
+                    title={
+                      "Event " +
+                      (index + 1) +
+                      " · " +
+                      step.title +
+                      " / " +
+                      (b[index]?.title ?? "Stopped")
+                    }
+                    aria-label={"Jump to event " + (index + 1)}
+                    aria-current={pos === index ? "step" : undefined}
+                    className={fork === index && fork ? "forked" : ""}
+                    onClick={() => {
+                      play(false);
+                      seek(index);
+                    }}
+                  >
+                    {[step, b[index]].map((s, j) => (
+                      <span
+                        key={j}
+                        className={
+                          !s
+                            ? "stopped"
+                            : s.fail !== undefined
+                              ? "broken"
+                              : s.title !== step.title
+                                ? "protected"
+                                : ""
+                        }
+                      />
+                    ))}
+                  </button>
+                ))}
+              </div>
               <div className="transport">
                 <button aria-label="Restart" onClick={() => seek(0)}>
                   <RotateCcw />
@@ -501,7 +544,9 @@ function App() {
                   </b>
                   <p>
                     {diff < 0
-                      ? "No enabled guard changes this scenario."
+                      ? a.slice(0, fork).some((s) => s.fail !== undefined)
+                        ? "An earlier failure survives this fork. Move back to the first violation."
+                        : "No enabled guard changes this scenario."
                       : causes[a[diff].fail ?? finding]}
                   </p>
                 </div>
@@ -518,6 +563,22 @@ function App() {
             <section>
               <h2>Guard impact</h2>
               {summary}
+              <div className="impact">
+                <span>
+                  <b>{after.held}</b>held for review
+                </span>
+                <span>
+                  <b>{after.suppressed}</b>duplicates suppressed
+                </span>
+                <span>
+                  <b>{after.redacted}</b>copies redacted
+                </span>
+              </div>
+              <small>
+                {before.created.toLocaleString()} →{" "}
+                {after.created.toLocaleString()} simulated tasks. A held request
+                stops before task creation.
+              </small>
               {findings}
               <p>
                 {
@@ -609,7 +670,10 @@ function App() {
                 <button key={i} onClick={() => simulate(h)}>
                   <History />#{h.seed} · {h.count} cases · ${h.limit} ·{" "}
                   {h.burst} deliveries · {h.plan ? "Jira" : "Sample"} ·{" "}
-                  {h.order}
+                  {h.order} ·{" "}
+                  {h.sensitivity && h.audience !== "Public"
+                    ? "Restricted"
+                    : "Open"}
                 </button>
               ))}
             </section>
@@ -623,6 +687,14 @@ function App() {
             <section>
               <h2>ContextVault</h2>
               <p>Use fictional text only. Custom text stays in this session.</p>
+              {settings.sensitivity !== undefined && (
+                <p className="coverage">
+                  Restored suite ·{" "}
+                  {settings.sensitivity ? "sensitive" : "no match"}. Original
+                  text was removed. Applying the example below replaces the
+                  saved decision for this run.
+                </p>
+              )}
               <label>
                 Restricted pricing concepts
                 <input
@@ -707,6 +779,41 @@ function App() {
                 with the selected guards.
               </p>
               {controls}
+              <button
+                className="outline"
+                onClick={() => propose(minimumGuards(settings, cases))}
+              >
+                Find smallest fix
+              </button>
+              {proposal !== undefined && (
+                <blockquote>
+                  <b>
+                    {guards.filter((_, i) => proposal & (1 << i)).join(" + ") ||
+                      "No changes required"}
+                  </b>
+                  <p>
+                    Smallest set that eliminates the modeled failures across{" "}
+                    {cases.length} cases from event 1. Live Jira settings stay
+                    unchanged.
+                  </p>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      patch(proposal);
+                      branch(0);
+                      seek(
+                        Math.max(
+                          0,
+                          a.findIndex((s) => s.fail !== undefined),
+                        ),
+                      );
+                      go(2);
+                    }}
+                  >
+                    Apply to simulation and replay
+                  </button>
+                </blockquote>
+              )}
               <button className="outline" onClick={() => go(2)}>
                 Open replay
               </button>

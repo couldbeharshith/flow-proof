@@ -63,6 +63,17 @@ try {
     );
     await click("Rovo Investigator");
     await check();
+    await click("Find smallest fix");
+    await click("Apply to simulation and replay");
+    await click("Jump to event 1");
+    assert(
+      (await page.locator(".trace-map span").first().boundingBox())!.width > 0,
+    );
+    assert.equal(
+      await page.getByLabel("Event", { exact: true }).inputValue(),
+      "0",
+    );
+    await click("Rovo Investigator");
     await click("Simulate 100 deliveries");
     await page.reload();
     await click("Simulation Studio");

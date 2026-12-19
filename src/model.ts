@@ -35,7 +35,7 @@ export function generate(s: Settings) {
   let state = s.seed | 0;
   const random = () =>
     (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32;
-  return Array.from({ length: s.count }, (_, i) => ({
+  const generated = Array.from({ length: s.count }, (_, i) => ({
     id: i + 1,
     amount: [s.limit - 1, s.limit, s.limit + 1, Math.floor(random() * 50000)][
       i % 4
@@ -49,6 +49,7 @@ export function generate(s: Settings) {
     ...c,
     reverse: s.order === "Mixed" ? c.reverse : s.order === "Newest first",
   }));
+  return generated;
 }
 export function classify(s: Settings) {
   const terms = s.aliases
@@ -152,9 +153,23 @@ export function run(s: Settings, mask: number, cases = generate(s)) {
     length: Infinity,
     isolated: false,
   }));
-  let failed = 0;
+  let failed = 0,
+    held = 0,
+    created = 0,
+    suppressed = 0,
+    redacted = 0;
+  const evaluated = {
+    ...s,
+    sensitivity: s.sensitivity ?? classify(s).length > 0,
+  };
   const failures = cases.map((c) => {
-    const steps = replay(c, s, mask);
+    const steps = replay(c, evaluated, mask);
+    for (const step of steps) {
+      if (step.title === "Held for review") held++;
+      if (step.title === "Ticket created") created++;
+      if (step.title === "Duplicate suppressed") suppressed++;
+      if (step.title === "Safe summary copied") redacted++;
+    }
     let flags = 0;
     findings.forEach((f, i) => {
       const index = steps.findIndex((step) => step.fail === i);
@@ -179,7 +194,11 @@ export function run(s: Settings, mask: number, cases = generate(s)) {
     if (flags) failed++;
     return flags;
   });
-  return { failed, findings, failures };
+  return { failed, findings, failures, held, created, suppressed, redacted };
+}
+export const guardOptions = [0, 1, 2, 4, 3, 5, 6, 7];
+export function minimumGuards(settings: Settings, cases = generate(settings)) {
+  return guardOptions.find((mask) => !run(settings, mask, cases).failed) ?? 7;
 }
 export type Workflow = {
   name: string;
