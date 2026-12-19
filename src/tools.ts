@@ -5,10 +5,11 @@ import {
   sample,
   guards,
   minimumGuards,
-  titles,
   classify,
   introduced,
 } from "./model";
+import { defaults, labels } from "./profiles";
+import { minimize } from "./decision";
 import { compareSchedules } from "./race";
 import { preview } from "./context";
 type Inputs = Partial<
@@ -16,7 +17,7 @@ type Inputs = Partial<
     "seed" | "burst" | "count" | "scenario" | "fork" | "proposal" | "baseline",
     number
   >
->;
+> & { profile?: string };
 const source = "Fictional simulation only";
 function bound(n: number, min: number, max: number) {
   if (!Number.isInteger(n) || n < min || n > max)
@@ -25,6 +26,7 @@ function bound(n: number, min: number, max: number) {
 }
 const settings = (i: Inputs) => ({
   ...sample,
+  ...defaults(i.profile),
   seed: bound(i.seed ?? 17, 1, 999999),
   burst: bound(i.burst ?? 5, 1, 100),
 });
@@ -36,8 +38,12 @@ export function generateTests(i: Inputs) {
     flags = run(s, 0, cases).failures;
   return {
     source,
+    profile: s.profile,
     seed: s.seed,
-    cases: cases.map((c, j) => ({ ...c, violations: names(flags[j], titles) })),
+    cases: cases.map((c, j) => ({
+      ...c,
+      violations: names(flags[j], labels(s)),
+    })),
   };
 }
 export function comparePolicies(i: Inputs) {
@@ -49,6 +55,7 @@ export function comparePolicies(i: Inputs) {
     next = run(s, b, cases);
   return {
     source,
+    profile: s.profile,
     seed: s.seed,
     original: names(a),
     proposed: names(b),
@@ -63,15 +70,20 @@ export function replayFailure(i: Inputs) {
   const id = bound(i.scenario ?? 6, 1, 2000),
     s = { ...settings(i), count: id },
     c = generate(s)[id - 1];
-  const original = replay(c, s, 0),
+  const base = bound(i.baseline ?? 0, 0, 7),
+    original = replay(c, s, base),
     fork = bound(i.fork ?? 1, 1, original.length);
-  const proposed = replay(c, s, bound(i.proposal ?? 7, 0, 7), fork - 1);
+  const proposed = replay(c, s, bound(i.proposal ?? 7, 0, 7), fork - 1, base);
+  const violation = original.find((x) => x.fail !== undefined)?.fail;
   const index = original.findIndex((v, j) => v.title !== proposed[j]?.title);
   return {
     source,
+    profile: s.profile,
     seed: s.seed,
     scenario: id,
     fork,
+    minimumWitness:
+      violation === undefined ? undefined : minimize(s, c, base, violation),
     firstDifference: index < 0 ? null : index + 1,
     original,
     proposed,
@@ -100,6 +112,7 @@ export function suggestFix(i: Inputs) {
     mask = minimumGuards(s, cases);
   return {
     source,
+    profile: s.profile,
     seed: s.seed,
     burst: s.burst,
     guards: names(mask),

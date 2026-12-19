@@ -68,6 +68,20 @@ export function labels(s: { profile?: Profile }) {
     descriptor(s).secret,
   ];
 }
+export function defaults(value?: unknown) {
+  if (value !== undefined && !isProfile(value))
+    throw Error("Choose payment, deploy or incident.");
+  const profile = value ?? "payment",
+    p = profiles[profile];
+  return {
+    profile,
+    limit: p.limit,
+    note: p.note,
+    aliases: p.aliases,
+    audience: p.team,
+    reviewer: p.reviewer,
+  };
+}
 export const roles = [
   "Finance",
   "Release manager",

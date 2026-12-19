@@ -2,7 +2,8 @@ import api, { route } from "@forge/api";
 import { kvs, WhereConditions } from "@forge/kvs";
 import { randomUUID, createHash } from "node:crypto";
 import { assess, snapshot } from "./evidence";
-import { labels, descriptor } from "./profiles";
+import { gate, minimize } from "./decision";
+import { defaults, labels, descriptor } from "./profiles";
 import type { Settings } from "./model";
 import Resolver from "@forge/resolver";
 import {
@@ -171,16 +172,14 @@ resolver.define("graph", async ({ payload, context }) => {
   }
   if (!downstream.size) return direct;
   const more = await json(
-    await api
-      .asUser()
-      .requestJira(route`/rest/api/3/search/jql`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jql: "id in (" + [...downstream.keys()].join(",") + ")",
-          fields: ["assignee", "status", "project"],
-        }),
+    await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jql: "id in (" + [...downstream.keys()].join(",") + ")",
+        fields: ["assignee", "status", "project"],
       }),
+    }),
   );
   return [
     ...direct,
@@ -567,6 +566,7 @@ export const processPayment = async ({ issueKey }: { issueKey: string }) => {
   return receipt;
 };
 export async function investigate(input: {
+  profile?: string;
   runId?: string;
   burst?: number;
   limit?: number;
@@ -574,12 +574,17 @@ export async function investigate(input: {
   count?: number;
   scenario?: number;
 }) {
+  const chosen = defaults(input.runId ? undefined : input.profile);
   let settings: Settings = {
     ...sample,
+    ...chosen,
     burst: Math.max(1, Math.min(100, Math.floor(Number(input.burst) || 5))),
     limit: Math.max(
       1,
-      Math.min(1000000, Math.floor(Number(input.limit) || 10000)),
+      Math.min(
+        descriptor(chosen).max,
+        Math.floor(Number(input.limit) || chosen.limit),
+      ),
     ),
     seed: Number(input.seed) || 17,
   };
@@ -635,6 +640,10 @@ export async function investigate(input: {
       .slice(0, 12);
   }
   return {
+    ...gate(settings, failures(proposed)),
+    removalCost: guards.flatMap((guard, i) =>
+      mask & (1 << i) ? [{ guard, failures: failures(mask ^ (1 << i)) }] : [],
+    ),
     source: settings.plan
       ? "Imported path simulation. Permissions and trigger behavior unverified."
       : descriptor(settings).name + " · fictional simulation only",
@@ -667,6 +676,9 @@ export async function investigate(input: {
     findings: before.findings.map((f, i) => ({
       name: labels(settings)[i],
       count: f.count,
+      minimumDeliveries: f.example
+        ? minimize(settings, f.example, baseline, i)?.deliveries
+        : undefined,
       trace: f.example ? evidence(f.example, baseline, f.length) : [],
     })),
     suggestions: guards.filter((_, i) => mask & (1 << i)),

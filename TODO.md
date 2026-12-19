@@ -11,6 +11,10 @@ Update this file whenever work changes. Mark a box complete only after its accep
 
 ## Next release
 
+- [x] Development 2.16.0, staging and production 2.2.0 deployed. Both production sites saved pinned comparisons and reproduced the baseline suppressing a duplicate while the candidate created one. Incident minimization reduced a five-event trace to two. Verified export/import of REL-3 and restored from the library on development.
+- [x] All seven production MCP tools called through an external OAuth client. Payment masks 3 → 1 returned 413 new violations, deploy replay reported event 2, and incident generation and correction returned successfully. Rovo investigated the deployment workflow import. It can confuse a fork with the first divergence, so verify against the displayed trace.
+- [x] Non-admin FPAY-15 trace still hid terms and disabled Save. Original-site production Graph plus Jira returned FPAY-20 → FPAY-19 → FPAY-18, two visible open dependents. All three are fictional fixtures.
+
 - [x] Align the comparison UI and MCP on newly introduced violations. Seed 17, masks 3 → 1 now counts 413 cases including 212 with a pre-existing violation. Keep the pinned guard set in replay, forks and shared investigations.
 - [x] Local engineering workflows, release decisions, minimum delivery witnesses, reusable cases and sanitized JSON export/import passed UI checks at 1320, 832 and 390 pixels. Across three profiles and 15 seeds, tested all eight guard masks, all 64 payment comparisons and 24 synthetic concept controls. 23 tests and 982 assertions passed. Local warm median 11.5 ms for 1,000 cases and 24.5 ms for 2,000 cases in this run. No network time or user productivity inference.
 - [ ] Recheck deployment, graph, agents, external tools, production UI and private demo.
