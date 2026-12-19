@@ -13,6 +13,18 @@ The canonical repository is [couldbeharshith/flow-proof](https://github.com/coul
 
 **Break your workflows before they break your business.** Build for Codegeist 2026, Apps for Software Teams. A payments engineering lead needs to decide whether a Jira automation change is safe to ship. Make that decision possible from reproducible evidence. Use fictional vendor payments throughout. Never move money.
 
+## Verification on each machine
+
+Use `fnm use 24` with the installed runtime. Run `bun test` for model and mocked Forge checks, `bun run test:ui` with local Chrome for desktop, Jira-width and phone layouts, and `node tests/jira.mts` for an interactive sign-in and read-only Jira checks. The live check writes sanitized regression settings to the signed-in user's library. It depends on the existing FPAY demo fixtures. Never commit a token, authorization link or browser profile.
+
+Use `node tests/jira.mts --create-demo` only when authorized to create new fictional Jira work. It creates a request, waits for the tester to approve it in Jira, runs five competing attempts with deferred confirmation, reconciles the task and checks five retries. If indexing lags, verify the label and history before doing anything else. Deferred confirmation deliberately omits the first saved ticket key. It is a recovery drill, not a real network failure.
+
+For a fast demo, start on seed 17. Show PAY-6 event 5, then open Overview, pin the three guards, remove deduplication, filter New and open a failing case. Re-enable deduplication in the replay. Load the FPAY workflow, select In Progress as the hypothetical review gate and explain why structural paths do not establish permissions. FPAY-2 has a Graph blocker, FPAY-5 has an explicit restriction and FPAY-6 has restricted pricing context with no label. Leave these examples intact for the next session.
+
+The live Jira Automation flow **FlowProof · Process reviewed payment** is manually triggered in FPAY. Its configuration is a separate Custom UI resource under `automation/`. Use **Use triggering work item** to bind the issue key and save the step. The automation runs through its configured account. Do not enable automatic triggering on unrelated spaces.
+
+The demo installation exposes one read-only tool through [Forge MCP](https://mcp.atlassian.com/forge/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6). Use OAuth consent on the demo site and list tools before invoking. The Jira write action must stay out of MCP and Rovo. No secrets are required in a local environment file.
+
 ## The experience judges should remember
 
 1. Import a supported Jira workflow in Simulation Studio. Accept exported automation rules when needed. Show observed rules, user-supplied policies, assumptions and unsupported conditions separately. Mark unknown behavior **Unverified**. Never count it as passing.
@@ -48,6 +60,7 @@ Use Node 24 with Bun. Run `bun run dev` for the local Custom UI and `bun run bui
 - `src/index.ts` hosts Forge resolvers, action handlers, conditional writes and reconciliation. Enforce permissions on the server. Never unlock uncertain operations solely because a search returned no results. History has 30-day retention. A Task, flowproof-demo label and independent reviewer transition are required. The flowproof-restricted label must block creation.
 - `web/main.tsx` owns navigation, scenarios, guard selection and replay. `web/Studio.tsx` handles imports. `web/Tools.tsx` separates real operations from simulated events. Keep the native Jira session out of local fixtures. Sanitize regression records, prompts, screenshots and logs.
 - `manifest.yml` defines permissions and user entry points. Rovo Chat invoking a Forge action is separate from a third-party MCP request. Demonstrate each independently. Do not present the app as intercepting Jira globally.
+- `src/evidence.ts` strips descriptions, project and workflow names, aliases, and actual status names from saved runs. Replay uses the sensitivity result and route shapes. Keep saved suites scoped to the current account. Rovo run references expire in one hour. `web/Vault.tsx` inspects up to ten visible direct links without persisting Jira text. A link never proves propagation. Admin policies add restrictions and cannot disable built-in protection.
 
 **Deadline** is 22 Dec 2026 at 12 noon PST (20:00 UTC). Equal judging weights cover implementation, design, potential impact, innovation and presentation. Implementation breaks ties first. Show a complete decision in under five minutes on public YouTube. Supply English setup instructions, installation link, feature and Forge explanation, category selections and bonus evidence on Devpost.
 

@@ -41,6 +41,16 @@ try {
   await frame.getByRole("button", { name: /^Approval bypass/ }).click();
   await frame.getByText("Approval status skipped").first().waitFor();
   await click("Overview");
+  await click("Pin current guards");
+  await frame.getByLabel("Deduplicate by request").uncheck();
+  await frame.getByRole("button", { name: /^New [1-9]/ }).click();
+  await frame.locator(".record").first().click();
+  await frame.locator("aside").getByLabel("Deduplicate by request").check();
+  await frame
+    .getByText("Duplicate suppressed", { exact: true })
+    .first()
+    .waitFor();
+  await click("Overview");
   await frame.getByPlaceholder("PAY-123").fill("FPAY-2");
   await click("Find blockers in Teamwork Graph");
   await frame.getByText(/FPAY-1 · Done/).waitFor();
@@ -50,6 +60,12 @@ try {
   await frame.getByText(/FPAY-6 · Pricing mechanics/).waitFor();
   await click("Simulation Studio");
   await frame.getByText(/Current suite saved in Jira/).waitFor();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await click("Simulation Studio");
+  await frame
+    .getByRole("button", { name: /#17 .* Jira .* Mixed/ })
+    .first()
+    .waitFor();
   await click("Rovo Investigator");
   assert(
     await frame.getByRole("button", { name: "Open Rovo Chat" }).isEnabled(),
@@ -57,6 +73,55 @@ try {
   console.log(
     "Jira workflow, replay, dependency, disclosure and library checks passed.",
   );
+  if (process.argv.includes("--create-demo")) {
+    await click("Overview");
+    await frame.getByText("Prepare a fictional Jira request").click();
+    await frame.getByLabel("Project key").fill("FPAY");
+    await click("Create live review request");
+    await frame.getByText(/Created FPAY-/).waitFor();
+    const key = await frame.getByPlaceholder("PAY-123").inputValue();
+    assert(/^FPAY-\d+$/.test(key));
+    console.log(
+      "Review the fictional request in Jira and move it to Done.",
+      key,
+    );
+    await frame.getByRole("button", { name: key, exact: true }).click();
+    await page.waitForFunction(
+      async (issue) => {
+        const response = await fetch(
+          "/rest/api/3/issue/" + issue + "?fields=status",
+        );
+        return (
+          response.ok &&
+          (await response.json()).fields.status.statusCategory.key === "done"
+        );
+      },
+      key,
+      { timeout: 300000, polling: 3500 },
+    );
+    await page.bringToFront();
+    const race = async (defer: boolean) => {
+      await click("Create protected demo task");
+      await frame.getByLabel("Defer confirmation").setChecked(defer);
+      await click("Confirm Jira creation");
+      await frame.getByText("Five attempts · " + key).waitFor();
+    };
+    await race(true);
+    await frame.getByText("4 suppressed", { exact: true }).waitFor();
+    await frame.getByText("1 confirmation deferred", { exact: true }).waitFor();
+    await page.waitForTimeout(3000);
+    await click("Check history and reconcile");
+    await frame
+      .getByText(/· Reconciled/)
+      .first()
+      .waitFor();
+    await race(false);
+    await frame.getByText("5 suppressed", { exact: true }).waitFor();
+    console.log(
+      "Deferred creation, reconciliation and repeat suppression passed.",
+      key,
+    );
+  }
 } finally {
   await browser.close();
 }

@@ -16,12 +16,15 @@ Update this file whenever work changes. Mark a box complete only after its accep
 - [x] Development 2.6.0 returned FPAY-1 for FPAY-2 via Teamwork Graph IDs with Jira status, owner and link direction. The live schema rejects title and the kinds filter.
 - [x] External OAuth MCP client listed only investigate-payment_development and returned the PAY-6 trace. External exposure is enabled for this demo installation.
 - [x] Jira Automation created FPAY-8 from FPAY-7 in 2.95s. Audit e7bfbc8d-3d48-4886-9ef2-336ddef2d427 reported Success. Manual flow named FlowProof · Process reviewed payment.
-- [ ] Verify permission failures, duplicate history, uncertain outcomes, fresh-install onboarding and regression persistence.
+- [x] Development 2.9.0 passed the signed-in workflow, replay, Graph, source audit and library checks. Development 2.11.0 deployed with pinned comparison and explicit deferred confirmation. Reload Jira before testing it.
+- [x] Local checks passed on Node 24 with Bun. 13 tests and 89 assertions cover the model and mocked Forge handlers. These include 100 concurrent calls, denied permissions, changed approvals, lost responses, no or ambiguous matches and expired Rovo references. Chrome covered 1320, 832 and 390 pixel widths.
+- [ ] Run the expanded `node tests/jira.mts --create-demo` against development 2.11.0. Confirm saved suites survive refresh and a deferred receipt reconciles once. The first temporary browser session ended before these checks.
+- [ ] Verify access from a separate limited-permission user. Do not invite anyone without approval. A denied action against a mock cannot establish real Jira access control.
 
 ## Product and release
 
-- [ ] Test all five screens, imported automation, corrected and failing scenarios, event forks, responsive layouts and saved suites. Include repeatable tests in the repository.
-- [ ] Connect protected disclosure checks to project policies and linked work. Measure both false positives and missed risks with fictional examples.
-- [ ] Ensure Rovo can investigate the selected run without passing raw confidential content. Validate run coverage for altered settings.
+- [x] All five screens passed local Chrome checks at 1320, 832 and 390 pixels. On development 2.9.0 an uploaded synthetic clone rule and unknown component preserved unverified coverage. PAY-93 diverged at event 7 after the fork when deduplication was re-enabled.
+- [x] FPAY-6 was blocked from description alone. A temporary project alias flagged FPAY-1 through FPAY-2 and was removed. Four positive and four negative fictional classification controls matched expectations. This small set does not establish real-world accuracy.
+- [x] Rovo investigated seed 41, 137 cases and burst 3 via an expiring redacted run reference. It matched 131 failed initially and 59 after independent review and redaction. Test snapshotting without sensitive text via `bun test`.
 - [ ] Verify judge access from a clean installation. Obtain authorization before production, distribution or Marketplace submission.
 - [ ] Record the actual end-to-end demo, supply English setup and bonus evidence, verify deadline and complete Devpost. Publishing and submission require owner approval.
