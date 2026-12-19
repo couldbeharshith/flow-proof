@@ -1,6 +1,8 @@
 import api, { route } from "@forge/api";
 import { kvs, WhereConditions } from "@forge/kvs";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
+import { assess, snapshot } from "./evidence";
+import type { Settings } from "./model";
 import Resolver from "@forge/resolver";
 import {
   run,
@@ -131,6 +133,122 @@ resolver.define("graph", async ({ payload, context }) => {
     );
 });
 type Receipt = { state: string; key?: string };
+resolver.define("audit", async ({ payload }) => {
+  const key = String(payload.key);
+  if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(key)) throw Error("Invalid issue key");
+  const jira = api.asUser();
+  const issue = await json(
+    await jira.requestJira(
+      route`/rest/api/3/issue/${key}?fields=summary,description,labels,project,issuelinks`,
+    ),
+  );
+  const id = issue.fields.project.id;
+  const { permissions } = await json(
+    await jira.requestJira(
+      route`/rest/api/3/mypermissions?projectId=${id}&permissions=ADMINISTER_PROJECTS,ADMINISTER`,
+    ),
+  );
+  const admin = !!(
+    permissions.ADMINISTER_PROJECTS?.havePermission ||
+    permissions.ADMINISTER?.havePermission
+  );
+  const registry = "policy:" + id;
+  if (payload.terms !== undefined) {
+    if (
+      !admin ||
+      typeof payload.terms !== "string" ||
+      payload.terms.length > 500
+    )
+      throw Error(
+        "A project administrator must approve a policy of at most 500 characters.",
+      );
+    await kvs.set(registry, payload.terms.trim());
+  }
+  const policy = (await kvs.get<string>(registry)) ?? "";
+  const source = assess(issue.fields, policy);
+  const paths = [
+    issue.key +
+      " · " +
+      source.reason +
+      " · " +
+      (source.restricted
+        ? "Protected task blocked"
+        : "Only a fixed task summary may leave the source"),
+  ];
+  if (admin)
+    paths.push(
+      "Policy administrator · " +
+        issue.fields.project.key +
+        (payload.terms !== undefined ? " · saved" : ""),
+    );
+  const keys: string[] = (issue.fields.issuelinks ?? [])
+    .map((l: any) => (l.inwardIssue ?? l.outwardIssue)?.key)
+    .filter(Boolean);
+  if (!keys.length) paths.push("No visible direct links.");
+  if (keys.length > 10) paths.push("Additional links unverified.");
+  const links = await Promise.all(
+    keys.slice(0, 10).map(async (link) => {
+      try {
+        const target = await json(
+          await jira.requestJira(
+            route`/rest/api/3/issue/${link}?fields=summary,description,labels,project`,
+          ),
+        );
+        const other = assess(target.fields, policy);
+        return (
+          issue.key +
+          " → " +
+          link +
+          " · " +
+          (id === target.fields.project.id
+            ? "Same project"
+            : "Cross-project audience unverified") +
+          " · " +
+          other.reason
+        );
+      } catch {
+        return "Linked item unavailable · unverified";
+      }
+    }),
+  );
+  return { paths: [...paths, ...links], ...(admin ? { policy } : {}) };
+});
+resolver.define("library", async ({ context, payload }) => {
+  if (!context.accountId) throw Error("Sign in to use the regression library.");
+  const prefix = "suite:" + context.accountId + ":";
+  if (payload.settings) {
+    const settings = JSON.stringify(snapshot(payload.settings));
+    const id = createHash("sha256").update(settings).digest("hex");
+    await kvs.set(prefix + id, settings);
+  }
+  const result = await kvs
+    .query()
+    .where("key", WhereConditions.beginsWith(prefix))
+    .limit(20)
+    .cursor(payload.cursor ?? undefined)
+    .getMany<string>();
+  return {
+    suites: result.results.map((i) => JSON.parse(i.value)),
+    cursor: result.nextCursor ?? null,
+  };
+});
+resolver.define("shareRun", async ({ payload }) => {
+  const token = randomUUID();
+  const safe = snapshot(payload.settings);
+  await kvs.set(
+    "run:" + token,
+    {
+      settings: JSON.stringify(safe),
+      scenario: Math.min(
+        safe.count,
+        Math.max(1, Number(payload.scenario) || 1),
+      ),
+      mask: Number(payload.mask) & 7,
+    },
+    { ttl: { unit: "MINUTES", value: 60 } },
+  );
+  return token;
+});
 resolver.define("sampleRequest", async ({ payload, context }) => {
   const projectKey = String(payload.project);
   if (!/^[A-Z][A-Z0-9_]{1,9}$/.test(projectKey) || !context.accountId)
@@ -178,7 +296,7 @@ async function protect(key: string, history = false) {
   const jira = api.asUser();
   const issue = await json(
     await jira.requestJira(
-      route`/rest/api/3/issue/${key}?fields=project,labels,status,reporter,assignee`,
+      route`/rest/api/3/issue/${key}?fields=project,labels,status,reporter,assignee,summary,description`,
     ),
   );
   const f = issue.fields;
@@ -267,8 +385,12 @@ async function protect(key: string, history = false) {
       "Unverified approval. The assigned reviewer must complete this demo issue with a visible transition in a history of at most 100 changes.",
     );
   }
-  if (f.labels.includes("flowproof-restricted"))
-    throw Error("ContextVault blocked the restricted source.");
+  const assessment = assess(
+    f,
+    (await kvs.get<string>("policy:" + f.project.id)) ?? "",
+  );
+  if (assessment.restricted)
+    return log({ state: "Blocked · ContextVault · " + assessment.reason });
   const project = await json(
     await jira.requestJira(route`/rest/api/3/project/${f.project.id}`),
   );
@@ -319,14 +441,15 @@ resolver.define("protect", ({ payload }) => protect(payload.key));
 export const handler = resolver.getDefinitions();
 export const processPayment = async ({ issueKey }: { issueKey: string }) =>
   protect(issueKey);
-export function investigate(input: {
+export async function investigate(input: {
+  runId?: string;
   burst?: number;
   limit?: number;
   seed?: number;
   count?: number;
   scenario?: number;
 }) {
-  const settings = {
+  let settings: Settings = {
     ...sample,
     burst: Math.max(1, Math.min(100, Math.floor(Number(input.burst) || 5))),
     limit: Math.max(
@@ -339,6 +462,19 @@ export function investigate(input: {
     2000,
     Math.max(1, Math.floor(Number(input.count) || 1000)),
   );
+  let proposed = 7;
+  if (input.runId) {
+    if (!/^[a-f\d-]{36}$/.test(input.runId)) throw Error("Invalid run ID");
+    const saved = await kvs.get<{
+      settings: string;
+      scenario: number;
+      mask: number;
+    }>("run:" + input.runId);
+    if (!saved) throw Error("Run expired. Open Rovo from FlowProof again.");
+    settings = JSON.parse(saved.settings);
+    input.scenario = saved.scenario;
+    proposed = saved.mask;
+  }
   const cases = generate(settings);
   const selected = cases[Number(input.scenario) - 1];
   const before = run(settings, 0, cases);
@@ -347,23 +483,48 @@ export function investigate(input: {
       a.toString(2).replaceAll("0", "").length -
       b.toString(2).replaceAll("0", "").length,
   );
-  const mask = options.find((m) => !run(settings, m).failed) ?? 7;
+  const outcomes = new Map([[0, before.failed]]);
+  function failures(m: number) {
+    if (!outcomes.has(m)) outcomes.set(m, run(settings, m, cases).failed);
+    return outcomes.get(m)!;
+  }
+  const mask = options.find((m) => !failures(m)) ?? 7;
+  function evidence(c: (typeof cases)[number], guard: number, end?: number) {
+    const steps = replay(c, settings, guard).slice(0, end);
+    return steps
+      .map((s, i) => ({ ...s, event: i + 1 }))
+      .filter(
+        (s, i) =>
+          i < 4 ||
+          i === steps.length - 1 ||
+          (steps.findIndex((v) => v.title === s.title) === i &&
+            s.actor !== "Workflow"),
+      )
+      .slice(0, 12);
+  }
   return {
-    source: "Fictional vendor simulation only",
+    source: settings.plan
+      ? "Imported path simulation. Permissions and trigger behavior unverified."
+      : "Fictional vendor simulation only",
+    proposedGuards: guards.filter((_, i) => proposed & (1 << i)),
+    proposedFailures: failures(proposed),
     selected,
-    selectedTrace: selected
-      ? replay(selected, settings, 0).filter(
-          (s, i) => i < 5 || s.title.includes("copied"),
-        )
-      : [],
-    settings,
+    selectedTrace: selected ? evidence(selected, 0) : [],
+    correctedTrace: selected ? evidence(selected, mask) : [],
+    settings: {
+      seed: settings.seed,
+      count: settings.count,
+      limit: settings.limit,
+      burst: settings.burst,
+      order: settings.order,
+    },
     failed: before.failed,
     findings: before.findings.map((f, i) => ({
       name: titles[i],
       count: f.count,
-      trace: f.example ? replay(f.example, settings, 0).slice(0, f.length) : [],
+      trace: f.example ? evidence(f.example, 0, f.length) : [],
     })),
     suggestions: guards.filter((_, i) => mask & (1 << i)),
-    remaining: run(settings, mask).failed,
+    remaining: failures(mask),
   };
 }

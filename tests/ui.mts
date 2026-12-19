@@ -8,7 +8,7 @@ const server = await createServer({
 await server.listen();
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  for (const width of [1320, 390]) {
+  for (const width of [1320, 832, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));

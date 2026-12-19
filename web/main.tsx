@@ -1,3 +1,5 @@
+import { Vault } from "./Vault";
+import { snapshot } from "../src/evidence";
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -63,6 +65,7 @@ export async function invoke<T>(name: string, data: object) {
     : (value as T);
 }
 const readHistory = () => {
+  if (hosted) return [];
   try {
     return JSON.parse(
       localStorage.getItem("regressions") || "[]",
@@ -76,22 +79,19 @@ function App() {
   async function investigate() {
     try {
       const { rovo } = await import("@forge/bridge");
+      const runId = await invoke<string>("shareRun", {
+        settings: snapshot(settings),
+        scenario: c.id,
+        mask,
+      });
       await rovo.open({
         type: "forge",
         agentName: "FlowProof Investigator",
         agentKey: "investigator",
         prompt:
-          "Use the fictional registry. Run " +
-          settings.count +
-          " scenarios with seed " +
-          settings.seed +
-          ", $" +
-          settings.limit +
-          " threshold and a maximum of " +
-          settings.burst +
-          " deliveries. Explain scenario PAY-" +
-          c.id +
-          " and propose the smallest guard set.",
+          "Investigate FlowProof runId " +
+          runId +
+          " with investigate-payment. Explain the selected payment, cite trace events, compare proposed failures to original and recommend the smallest guard set. Never apply changes.",
       });
       setChatError("");
     } catch {
@@ -108,6 +108,7 @@ function App() {
     [position, seek] = useState(4),
     [playing, play] = useState(false);
   const [history, save] = useState(readHistory);
+  const [sync, setSync] = useState("");
   const [chosen, choose] = useState<number>();
   const cases = useMemo(() => generate(settings), [settings]);
   const before = useMemo(() => run(settings, 0, cases), [cases]);
@@ -130,30 +131,47 @@ function App() {
     return () => clearTimeout(timer);
   }, [pos, playing, page]);
   useEffect(() => {
-    const safe = {
-      ...settings,
-      note: sample.note,
-      aliases: sample.aliases,
-      sensitivity: settings.sensitivity ?? classify(settings).length > 0,
-      plan: settings.plan
-        ? {
-            ...settings.plan,
-            name: "Saved Jira paths",
-            paths: settings.plan.paths.map((p) => ({
-              ...p,
-              names: p.names.map((_, i) => "Step " + (i + 1)),
-            })),
-          }
-        : undefined,
-    };
+    let active = true;
+    let safe: Settings;
+    try {
+      safe = snapshot(settings);
+    } catch {
+      setSync("Large workflow · browser session only.");
+      return;
+    }
     const next = [
       safe,
       ...history.filter((h) => JSON.stringify(h) !== JSON.stringify(safe)),
     ];
     save(next);
     try {
-      localStorage.setItem("regressions", JSON.stringify(next));
-    } catch {}
+      if (!hosted) localStorage.setItem("regressions", JSON.stringify(next));
+    } catch {
+      setSync("Browser storage unavailable.");
+    }
+    if (!hosted) return;
+    setSync("Syncing with Jira…");
+    async function syncLibrary() {
+      const entries = new Map(next.map((s) => [JSON.stringify(s), s]));
+      let cursor: string | null = null;
+      do {
+        const res: { suites: Settings[]; cursor: string | null } = await invoke(
+          "library",
+          cursor ? { cursor } : { settings: safe },
+        );
+        if (!active) return;
+        for (const s of res.suites) entries.set(JSON.stringify(s), s);
+        cursor = res.cursor;
+      } while (cursor);
+      save([...entries.values()]);
+      setSync("Current suite saved in Jira · " + entries.size + " available");
+    }
+    syncLibrary().catch(() => {
+      if (active) setSync("Jira sync unavailable. Check access and rerun.");
+    });
+    return () => {
+      active = false;
+    };
   }, [settings]);
   function open(i: number) {
     branch(0);
@@ -261,11 +279,13 @@ function App() {
           </button>
         </div>
         {settings.plan && (
-          <p className="coverage">
-            Modeled Jira paths · {settings.plan.paths.length} routes ·{" "}
-            {settings.count} unverified for live use.{" "}
+          <details className="coverage">
+            <summary>
+              Modeled Jira paths · {settings.plan.paths.length} routes ·{" "}
+              {settings.count} unverified for live use
+            </summary>
             {settings.plan.unknown.join(" · ")}
-          </p>
+          </details>
         )}
         {page === 2 && (
           <div className="workbench">
@@ -314,7 +334,7 @@ function App() {
                   </h2>
                   <small>
                     PAY-{c.id} · ${c.amount.toLocaleString()} · {c.deliveries}{" "}
-                    deliveries
+                    {c.deliveries === 1 ? "delivery" : "deliveries"}
                   </small>
                 </div>
                 <select
@@ -347,7 +367,17 @@ function App() {
                       <h3>
                         {lane ? <GitBranch /> : <History />}
                         {lane ? "With guards" : "Original"}
-                        <span className={fail ? "bad" : "good"}>
+                        <span
+                          className={
+                            fail
+                              ? "bad"
+                              : pos < trace.length - 1
+                                ? "pending"
+                                : settings.plan
+                                  ? "unknown"
+                                  : "good"
+                          }
+                        >
                           {fail
                             ? "Failed"
                             : pos >= trace.length - 1
@@ -357,54 +387,64 @@ function App() {
                               : "Running"}
                         </span>
                       </h3>
-                      {a.slice(Math.max(0, pos - 1), pos + 2).map((_, j) => {
-                        const i = Math.max(0, pos - 1) + j,
-                          step = trace[i];
-                        const Icon = !step
-                          ? Pause
-                          : step.fail !== undefined
-                            ? X
-                            : i === 0
-                              ? FileText
-                              : i === 1
-                                ? UserRound
-                                : i === 2
-                                  ? Activity
-                                  : lane
-                                    ? Check
-                                    : Copy;
-                        return (
-                          <button
-                            key={i}
-                            onClick={() => {
-                              seek(i);
-                              play(false);
-                            }}
-                            className={
-                              "node " +
-                              (i === pos ? "now " : i > pos ? "future " : "") +
-                              (step?.fail !== undefined
-                                ? "error"
-                                : lane && i >= diff && diff >= 0
-                                  ? "safe"
-                                  : "")
-                            }
-                          >
-                            <i>
-                              <Icon />
-                            </i>
-                            <span>
-                              <small>
-                                {step?.actor ?? "Stopped"} · {i + 1}
-                              </small>
-                              <b>{step?.title ?? "No action"}</b>
-                              <small>
-                                {step?.detail ?? "Waiting for review"}
-                              </small>
-                            </span>
-                          </button>
-                        );
-                      })}
+                      {a
+                        .slice(
+                          Math.max(0, Math.min(a.length - 3, pos - 1)),
+                          Math.max(0, Math.min(a.length - 3, pos - 1)) + 3,
+                        )
+                        .map((_, j) => {
+                          const i =
+                              Math.max(0, Math.min(a.length - 3, pos - 1)) + j,
+                            step = trace[i];
+                          const Icon = !step
+                            ? Pause
+                            : step.fail !== undefined
+                              ? X
+                              : i === 0
+                                ? FileText
+                                : i === 1
+                                  ? UserRound
+                                  : i === 2
+                                    ? Activity
+                                    : lane
+                                      ? Check
+                                      : Copy;
+                          return (
+                            <button
+                              key={i}
+                              onClick={() => {
+                                seek(i);
+                                play(false);
+                              }}
+                              className={
+                                "node " +
+                                (i === pos
+                                  ? "now "
+                                  : i > pos
+                                    ? "future "
+                                    : "") +
+                                (step?.fail !== undefined
+                                  ? "error"
+                                  : lane && i >= diff && diff >= 0
+                                    ? "safe"
+                                    : "")
+                              }
+                            >
+                              <i>
+                                <Icon />
+                              </i>
+                              <span>
+                                <small>
+                                  {step?.actor ?? "Stopped"} · {i + 1}
+                                </small>
+                                <b>{step?.title ?? "No action"}</b>
+                                <small>
+                                  {step?.detail ?? "Waiting for review"}
+                                </small>
+                              </span>
+                            </button>
+                          );
+                        })}
                     </div>
                   );
                 })}
@@ -545,8 +585,8 @@ function App() {
               <hr />
               <h3>Regression library</h3>
               <p>
-                Saved on this browser with text and status names removed.
-                Replays retain sensitivity decisions.
+                {sync || "Saved on this browser."} Text and status names are
+                removed. Replays retain sensitivity decisions.
               </p>
               {history.map((h, i) => (
                 <button key={i} onClick={() => simulate(h)}>
@@ -556,7 +596,9 @@ function App() {
                 </button>
               ))}
             </section>
-            <Studio apply={(plan) => simulate({ ...settings, plan })} />
+            <Studio
+              apply={(plan) => simulate(plan ? { ...settings, plan } : sample)}
+            />
           </div>
         </div>
         {page === 3 && (
@@ -622,6 +664,7 @@ function App() {
                 Classification uses aliases and pricing context rules. Review
                 the destination before sharing.
               </p>
+              <Vault />
             </section>
           </div>
         )}
@@ -631,7 +674,8 @@ function App() {
               <h2>Evidence for PAY-{c.id}</h2>
               {a.map(
                 (step, i) =>
-                  step.fail !== undefined && (
+                  step.fail !== undefined &&
+                  a.findIndex((s) => s.fail === step.fail) === i && (
                     <p key={i}>
                       Event {i + 1} · {causes[step.fail]}
                     </p>
@@ -640,6 +684,12 @@ function App() {
               {!a.some((step) => step.fail !== undefined) && (
                 <p>No violation in this trace.</p>
               )}
+              <h3>Guard comparison</h3>
+              <p>
+                {before.failed} failing scenarios originally · {after.failed}{" "}
+                with the selected guards.
+              </p>
+              {controls}
               <button className="outline" onClick={() => go(2)}>
                 Open replay
               </button>
@@ -648,8 +698,8 @@ function App() {
               <h2>Ask FlowProof Investigator</h2>
               <p>
                 In Jira, open Rovo Chat and select FlowProof Investigator. The
-                agent uses the fictional sample registry. This page shows
-                deterministic evidence.
+                agent uses a one-hour snapshot with source text and status names
+                removed. This page shows deterministic evidence.
               </p>
               <blockquote>
                 Run seed {settings.seed} with a ${settings.limit} threshold and{" "}

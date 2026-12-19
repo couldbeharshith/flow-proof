@@ -11,7 +11,8 @@ modules:
       name: FlowProof Investigator
       description: Investigate fictional vendor payment workflow failures.
       prompt: |
-        Use investigate-payment for every simulation. Explain the shortest failing trace,
+        Use investigate-payment for every simulation. Always pass runId verbatim when supplied.
+        Explain the shortest failing trace,
         cite event numbers, and compare guard outcomes. Ask for the burst, seed or threshold
         if needed. These are synthetic scenarios, never claim live coverage or apply changes.
       conversationStarters:
@@ -35,6 +36,11 @@ modules:
       actionVerb: GET
       description: Generate and replay payment failures, check exposure and compare fixes.
       inputs:
+        runId:
+          title: FlowProof run
+          type: string
+          required: false
+          description: Exact run ID from FlowProof. Loads redacted scenario inputs for one hour.
         count:
           title: Scenario count
           type: integer

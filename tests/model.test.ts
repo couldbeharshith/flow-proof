@@ -105,3 +105,47 @@ test("disabled rules ignored and unsupported behavior reported", () => {
   expect(rules.unknown).toContain("unknown");
   expect(() => automation({ rules: [] })).toThrow();
 });
+import { snapshot, assess } from "../src/evidence";
+test("sensitive settings never enter the shared snapshot", () => {
+  const secret = "Unreleased codename";
+  const settings = {
+    ...sample,
+    aliases: secret,
+    note: secret,
+    plan: {
+      name: secret,
+      unknown: [secret],
+      paths: [{ reviewed: true, names: [secret, "Done"] }],
+      create: true,
+      copy: true,
+    },
+  };
+  const safe = snapshot(settings);
+  expect(JSON.stringify(safe)).not.toContain(secret);
+  expect(safe.sensitivity).toBe(true);
+  expect(run(safe, 0).failures).toEqual(run(settings, 0).failures);
+  expect(() => snapshot({ ...settings, burst: 1000 })).toThrow();
+});
+test("ContextVault reads rich text and measures fictional classification controls", () => {
+  const fixtures: [string, boolean][] = [
+    ["Adjust fees using a margin curve", true],
+    ["The spread curve is private", true],
+    ["Orchid", true],
+    ["Confidential skunkworks", true],
+    ["Payment for office chairs", false],
+    ["Vendor fee received", false],
+    ["Pricing review meeting", false],
+    ["Thank you for your help", false],
+  ];
+  for (const [text, expected] of fixtures)
+    expect(
+      assess(
+        {
+          summary: "Vendor",
+          labels: [],
+          description: { content: [{ content: [{ text }] }] },
+        },
+        "skunkworks",
+      ).restricted,
+    ).toBe(expected);
+});
