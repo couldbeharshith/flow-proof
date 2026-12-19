@@ -9,4 +9,5 @@ node_modules/
 /automation/dist/
 /FlowProof-demo.mp4
 /FlowProof-demo-*.mp4
+/FlowProof-demo-*.srt
 /FlowProof-judge-link.txt
