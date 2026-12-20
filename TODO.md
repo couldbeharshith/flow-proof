@@ -21,9 +21,13 @@ A release engineer is changing how Jira approves deployments. Can an author ship
 ## Independent judge review
 
 - [x] Corrected pinned baselines across the release summary, replay, JSON export, Rovo and MCP. Added a deployment example, control counts, review guidance and first-divergence evidence. Local Chrome reproduced the quickstart at 1320, 832 and 390 pixels, including the seed 2 late-review counterexample. All 25 tests and 994 assertions passed. Both UI resources built.
-- [x] Independent agent review of the local revision moved from 8.48 to 9.02 out of 10. This internal estimate uses the five equal criteria. Impact evidence is synthetic. The private recording predates the new guided shortcut. The publication hold remains in place.
+- [x] Independent agent review of the local revision moved from 8.48 to 9.02, then 9.06 out of 10 at 246e7c5 after correcting late-review guidance. Implementation 9.2, design 9.2, potential impact 8.9, innovation 9.3 and presentation 8.7. The reviewer inspected code, tests and transcript without watching the entire video or authenticating to Jira. This internal estimate uses the five equal criteria. Impact evidence is synthetic. The private recording predates the new guided shortcut. The publication hold remains in place.
 
-## Next release
+- [x] Rolled out 246e7c5 to development 2.18.0, staging 2.3.0 and production 2.3.0. Forge lint passed and install list showed all four installations up to date. The previous live Rovo, OAuth MCP and payment race results below are for 2.2.0.
+
+- [x] Live production 2.3.0 Chrome check on the original FPAY site passed. Verified the guided deployment, payment masks 3 → 1 after rerun, 413 new and 31 remaining, zero holds among 24 valid controls, Investigator comparison of 243 → 444, workflow import, replay, Graph blocker, disclosure and library reload. Confirmed the Rovo launch control was enabled. This check did not invoke chat or create issues.
+
+## Previous release
 
 - [x] Development 2.16.0, staging and production 2.2.0 deployed. Both production sites saved pinned comparisons and reproduced the baseline suppressing a duplicate while the candidate created one. Incident minimization reduced a five-event trace to two. Verified export/import of REL-3 and restored from the library on development.
 - [x] All seven production MCP tools called through an external OAuth client. Payment masks 3 → 1 returned 413 new violations, deploy replay reported event 2, and incident generation and correction returned successfully. Rovo investigated the deployment workflow import. It can confuse a fork with the first divergence, so verify against the displayed trace.
