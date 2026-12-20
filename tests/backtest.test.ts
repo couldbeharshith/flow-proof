@@ -142,3 +142,28 @@ test("final transitions separate shared reviewed routes and skip incomparable hi
     { ids: ["c", "d"], total: 3, missing: 2, index: 2, control: 1 },
   ]);
 });
+
+import { rehearse } from "../src/rehearsal";
+test("final transition rehearsal uses Jira status IDs, reopenings and unknown mappings", () => {
+  const workflow = {
+    name: "test",
+    nodes: stages.map((s) => ({ ...s, id: "ref" + s.id, statusId: s.id })),
+    edges: [{ from: "*", to: "ref2", name: "close" }],
+  };
+  const rows = [
+    ["0", "2", "1", "2", "3"],
+    ["1", "0", "2"],
+    ["0", "3"],
+    ["unknown", "2"],
+    [],
+  ].map((path, i) => ({ key: "A-" + i, path }));
+  expect(
+    rehearse({ stages, rows }, workflow, "ref1").map((v) => v.outcome),
+  ).toEqual([
+    "Retained",
+    "Would block",
+    "Unverified",
+    "Unverified",
+    "Unverified",
+  ]);
+});

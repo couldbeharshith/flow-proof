@@ -1,3 +1,4 @@
+import { Rehearsal } from "./Rehearsal";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { requireFinalReview, inspect, type Workflow } from "../src/model";
@@ -150,8 +151,7 @@ export function Studio({
                 {workflow.nodes.find((n) => n.id === review)?.name}
               </label>
               <p>
-                Compare a proposed restriction without editing Jira. Starting
-                statuses and transitions between completed statuses stay
+                Preview only. Initial and Done-to-Done transitions stay
                 unchanged.
               </p>
               {candidate && (
@@ -162,8 +162,8 @@ export function Studio({
                   </b>
                   <p>
                     {original.length} current routes · {routes.length} proposed
-                    routes · {lost.length} reviewed routes missing from the
-                    proposal
+                    routes · {lost.length} sampled reviewed routes missing from
+                    the proposal
                   </p>
                   {lost.map((p, i) => (
                     <p className="bad" key={i}>
@@ -177,6 +177,7 @@ export function Studio({
                     ))}
                 </div>
               )}
+              <Rehearsal key={review} workflow={workflow} review={review} />
             </div>
           )}
           {review && (

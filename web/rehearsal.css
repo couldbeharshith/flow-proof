@@ -1,0 +1,43 @@
+.rehearsal {
+  margin-top: 16px;
+  border-top: 1px solid #dce2ec;
+  padding-top: 14px;
+}
+.rehearsal summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #284b9f;
+}
+.rehearsal .checkRecent {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+.workflowImport .checkRecent :is(label, button) {
+  margin: 0;
+}
+.workflowImport .checkRecent label {
+  display: grid;
+  gap: 6px;
+  max-width: 160px;
+}
+.recentEdge {
+  display: flex;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-bottom: 1px solid #dce2ec;
+  font-size: 13px;
+}
+.recentEdge span {
+  flex: 1 1 160px;
+  overflow-wrap: anywhere;
+}
+.rehearsal a {
+  display: inline-block;
+  margin-top: 14px;
+  color: #164eb4;
+  text-decoration: underline;
+}
