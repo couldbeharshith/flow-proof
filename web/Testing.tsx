@@ -31,7 +31,6 @@ import {
   History,
   Layers,
   LockKeyhole,
-  PanelTop,
   Pause,
   Play,
   RotateCcw,
@@ -41,7 +40,6 @@ import {
   Sparkles,
   UserRound,
   X,
-  Workflow as Network,
 } from "lucide-react";
 import {
   minimumGuards,
@@ -67,7 +65,7 @@ const tabs = [
   "Security Center",
   "Rovo Investigator",
 ];
-const icons = [PanelTop, Network, History, ShieldCheck, Sparkles];
+
 const paymentCauses = [
   "A payment required independent approval but was released without a valid reviewer.",
   "Two deliveries processed the same request without checking for an existing ticket.",
@@ -136,7 +134,7 @@ export function Testing({
     }
   }
   const [sensitiveText, restrictText] = useState<string>();
-  const [page, go] = useState(initial.point ? 2 : 0),
+  const [page, setPage] = useState(initial.point ? 2 : 0),
     [settings, set] = useState<Settings>({ ...initial, point: undefined }),
     [draft, edit] = useState<Settings>({ ...initial, point: undefined });
   const profile = descriptor(settings),
@@ -391,6 +389,24 @@ export function Testing({
       clearTimeout(timer);
     };
   }, [settings, baseline, mask]);
+  function go(next: number) {
+    setPage(next);
+    if (page !== next || next === 2) {
+      requestAnimationFrame(() => {
+        const target = document.querySelector(
+          next === 2 ? ".viewer" : ".suiteNav",
+        );
+        if (target && target.getBoundingClientRect().top < 0)
+          target.scrollIntoView({ block: "start" });
+      });
+    }
+  }
+  function jump(index?: number) {
+    branch(0);
+    choose(index);
+    seek(0);
+    play(false);
+  }
   function open(i: number) {
     branch(0);
     select(i);
@@ -461,9 +477,8 @@ export function Testing({
   return (
     <>
       <div className="suiteNav">
-        <nav>
+        <nav aria-label="Test suite">
           {tabs.map((name, i) => {
-            const Icon = icons[i];
             return (
               <button
                 key={name}
@@ -471,7 +486,6 @@ export function Testing({
                 aria-current={page === i ? "page" : undefined}
                 onClick={() => go(i)}
               >
-                <Icon />
                 {name}
               </button>
             );
@@ -580,25 +594,33 @@ export function Testing({
                     {c.deliveries === 1 ? "delivery" : "deliveries"}
                   </small>
                 </div>
-                <select
-                  aria-label="Replay scenario"
-                  value={chosen ?? -1}
-                  onChange={(e) => {
-                    branch(0);
-                    choose(+e.target.value < 0 ? undefined : +e.target.value);
-                    seek(0);
-                    play(false);
+                <form
+                  className="caseJump"
+                  key={finding + "-" + chosen}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    jump(
+                      Number(new FormData(e.currentTarget).get("scenario")) - 1,
+                    );
                   }}
                 >
-                  <option value={-1}>
+                  <button type="reset" onClick={() => jump(undefined)}>
                     {example ? "Shortest trace" : "First scenario"}
-                  </option>
-                  {cases.map((v) => (
-                    <option value={v.id - 1} key={v.id}>
-                      {profile.prefix}-{v.id}
-                    </option>
-                  ))}
-                </select>
+                  </button>
+                  <label>
+                    {profile.prefix}-
+                    <input
+                      name="scenario"
+                      aria-label="Replay scenario"
+                      type="number"
+                      min={1}
+                      max={cases.length}
+                      defaultValue={c.id}
+                      required
+                    />
+                  </label>
+                  <button className="outline">Go</button>
+                </form>
               </div>
               <Trace
                 key={[c.id, mask, baseline, fork].join("-")}
@@ -888,8 +910,7 @@ export function Testing({
                   </span>
                 </div>
                 <p className="explainer">
-                  Choose a finding to replay. A scenario can break more than one
-                  rule.
+                  Select a finding to replay it. Scenarios can overlap.
                 </p>
                 {findings}
                 <div className="impact">
@@ -897,7 +918,8 @@ export function Testing({
                     <b>{after.held}</b>held for review
                   </span>
                   <span>
-                    <b>{after.suppressed}</b>duplicates suppressed
+                    <b>{after.suppressed.toLocaleString()}</b>duplicates
+                    suppressed
                   </span>
                   <span>
                     <b>{after.redacted}</b>copies redacted
@@ -921,25 +943,26 @@ export function Testing({
                     "No valid controls sampled. Increase the suite size or check review routes."
                   )}
                 </p>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    const i = before.findings.findIndex(
-                      (v, j) => v.count || after.findings[j].count,
-                    );
-                    if (i >= 0) open(i);
-                    else go(2);
-                  }}
-                >
-                  Open Time Travel <ArrowRight />
-                </button>
-                <button onClick={() => go(4)}>Review proposed fixes</button>
+                <div className="setupActions">
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      const i = before.findings.findIndex(
+                        (v, j) => v.count || after.findings[j].count,
+                      );
+                      if (i >= 0) open(i);
+                      else go(2);
+                    }}
+                  >
+                    Open Time Travel <ArrowRight />
+                  </button>
+                  <button onClick={() => go(4)}>Review proposed fixes</button>
+                </div>
               </section>
               <section>
                 <h2>Proposed guards</h2>
                 <p className="explainer">
-                  Compare the same inputs from event one. These choices only
-                  affect tests.
+                  Changes rerun the simulation from the first event.
                 </p>
                 {controls}
                 {baseline !== 0 && (
@@ -983,8 +1006,12 @@ export function Testing({
                   <Scope settings={settings} />
                 </details>
                 <p role="status">{sync}</p>
-                <button onClick={() => go(1)}>Edit test settings</button>
-                <button onClick={() => go(3)}>Check disclosure</button>
+                <div className="setupActions">
+                  <button className="outline" onClick={() => go(1)}>
+                    Edit test settings
+                  </button>
+                  <button onClick={() => go(3)}>Check disclosure</button>
+                </div>
               </section>
             </div>
           </div>

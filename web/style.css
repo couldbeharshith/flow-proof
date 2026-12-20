@@ -251,7 +251,7 @@ nav {
 nav button {
   white-space: nowrap;
   color: var(--muted);
-  padding: 21px 13px;
+  padding: 12px 13px;
   border-radius: 0;
   border-bottom: 2px solid transparent;
 }
@@ -747,9 +747,7 @@ span.pending {
     font-size: 12px;
     gap: 6px;
   }
-  nav button:not(.active) svg {
-    display: none;
-  }
+
   main {
     margin: 14px auto;
     width: 96%;
@@ -1091,9 +1089,37 @@ span.pending {
 .gateReplay .outline {
   margin-bottom: 9px;
 }
-.checks {
-  margin-top: 20px;
+.checks .bar {
+  padding: 0;
+  flex-wrap: wrap;
 }
+.loadChecks {
+  position: relative;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.loadChecks:hover {
+  background: #eeeff8;
+}
+.loadChecks:focus-within {
+  outline: 2px solid var(--purple);
+}
+.loadChecks input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  padding: 0;
+}
+.savedChecks > small:not(:empty) {
+  display: block;
+  margin-bottom: 10px;
+}
+
 .checkStats {
   display: flex;
   gap: 18px;
@@ -1321,7 +1347,55 @@ form.runActions button {
 }
 header {
   padding-inline: max(4%, calc((100% - 1112px) / 2));
-  gap: clamp(28px, 5vw, 72px);
+  gap: clamp(22px, 4vw, 60px);
+  padding-block: 10px;
+}
+header nav button {
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 0;
+}
+header nav .active {
+  background: #eeecff;
+}
+nav button:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 850px) {
+  header {
+    display: grid;
+    gap: 10px;
+  }
+  header nav {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 620px) {
+  header nav {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  header nav button {
+    justify-content: start;
+    padding: 10px 6px;
+    font-size: 13px;
+    white-space: normal;
+    text-align: left;
+  }
+  main {
+    width: 92%;
+  }
+  h1 {
+    font-size: 24px;
+    letter-spacing: -0.7px;
+  }
+}
+@media (min-width: 851px) and (max-width: 945px) {
+  header nav button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
 }
 main {
   max-width: 1112px;
@@ -1330,7 +1404,7 @@ main {
 main:has(.suiteBody) {
   max-width: 1320px;
 }
-main section:not(.viewer, .edges, .comparison, .checks) {
+main section:not(.viewer, .edges) {
   padding: clamp(20px, 2.5vw, 32px);
 }
 section {
@@ -1421,40 +1495,63 @@ section h2 {
   justify-content: flex-start;
   overflow-wrap: anywhere;
 }
+
 .testGuide {
-  padding: 14px 6px;
   min-width: 0;
+}
+.guideBody {
+  padding: 10px 12px;
 }
 .branchArt {
   display: block;
   width: 100%;
-  height: 122px;
-  padding: 7px 12px;
-  background: radial-gradient(#d4daec 1px, transparent 1px) 0 0/14px 14px;
-  margin-bottom: 26px;
+  height: 142px;
+  margin-block: 20px;
+  background: radial-gradient(#cbd4e5 1px, transparent 1px) 0 0/14px 14px;
 }
-.steps {
-  list-style: none;
-  padding: 0;
-  margin: 24px 0 4px;
-}
-.steps li {
-  display: flex;
-  gap: 16px;
-  padding: 0 0 18px;
-  line-height: 1.45;
-}
-.steps svg,
-.safeNote svg {
-  width: 20px;
-  height: 20px;
-  color: #5f55c8;
-  margin-top: 1px;
-}
-.steps p {
-  margin: 4px 0;
+.guideBody p {
   font-size: 14px;
-  line-height: 1.55;
+  line-height: 1.6;
+}
+.guideBody b {
+  color: var(--ink);
+}
+.setupActions,
+.caseJump {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.caseJump label {
+  gap: 6px;
+  font-size: 13px;
+}
+.caseJump input {
+  width: 84px;
+  padding: 8px;
+}
+.viewer .bar:has(.caseJump) {
+  flex-wrap: wrap;
+}
+.policyFields {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(220px, 45%)), 1fr)
+  );
+  column-gap: 18px;
+  align-items: end;
+}
+.policyFields label:only-child,
+.policyFields label:has(input[type="checkbox"]) {
+  grid-column: 1/-1;
+}
+.builder .samplingWarning {
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: #fff4d6;
+  color: #714a00;
 }
 .safeNote {
   display: flex;
@@ -1486,8 +1583,8 @@ section h2 {
   .setupGrid {
     gap: 14px;
   }
-  .testGuide {
-    padding: 12px;
+  .guideBody {
+    padding: 12px 4px;
   }
   .branchArt {
     max-width: 380px;
@@ -1533,13 +1630,17 @@ section h2 {
   }
   .suiteNav {
     flex-wrap: wrap;
+    gap: 4px;
   }
-  .suiteNav nav,
-  header nav {
-    max-width: 100%;
+  .suiteNav nav {
+    display: contents;
   }
+  .suiteNav nav button,
   .suiteNav > button {
-    margin-bottom: 10px;
+    font-size: 12px;
+    padding: 10px 7px;
+    flex-grow: 1;
+    margin-bottom: 0;
   }
 }
 .viewer .branchView {
@@ -1663,8 +1764,8 @@ body:has(.suiteBody) header {
   align-items: center;
   gap: 24px;
   padding: 24px 30px;
-  border-radius: 16px;
-  background: linear-gradient(112deg, #17294a, #222657 78%, #322a68);
+  border-radius: 10px;
+  background: #172b4d;
   color: white;
   margin-bottom: 20px;
   box-shadow: 0 6px 14px #1b21490c;
@@ -1706,7 +1807,7 @@ body:has(.suiteBody) header {
   color: #8bf4ce;
 }
 .scoreBand .clean progress::-webkit-progress-bar {
-  background: #70e5c378;
+  background: #ffffff2d;
 }
 .scoreBand .releaseNext {
   padding-left: 24px;
@@ -1733,31 +1834,24 @@ body:has(.suiteBody) header {
   line-height: 1.55;
 }
 .releaseBoard .findings {
-  margin: 18px 0;
+  margin: 14px 0 0;
   display: grid;
-  gap: 9px;
+  gap: 0;
 }
 .releaseBoard .findings button {
   margin: 0;
-  padding: 14px;
-  border: 1px solid #dde2ee;
-  background: #fcfdff;
-  border-radius: 10px;
-  transition:
-    background 0.16s,
-    border-color 0.16s;
-}
-.releaseBoard .findings button:not(:disabled):hover {
-  background: #f4f2ff;
-  border-color: #aa9eff;
+  padding: 16px 6px;
+  gap: 12px;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
 }
 .releaseBoard .findings button > svg:first-child {
-  color: var(--purple);
-  width: 35px;
-  height: 35px;
-  background: #efedff;
-  border-radius: 10px;
-  padding: 8px;
+  color: var(--muted);
+  width: 18px;
+  height: 18px;
+}
+.releaseBoard .findings button > svg:last-child {
+  display: block;
 }
 .releaseBoard .findings button span {
   flex: 1;
@@ -1778,7 +1872,11 @@ body:has(.suiteBody) header {
 .releaseBoard .impact {
   padding: 14px 0;
   border-top: 1px solid var(--line);
-  margin: 15px 0 0;
+  margin: 0;
+}
+.releaseBoard .impact + small {
+  display: block;
+  margin-bottom: 14px;
 }
 .releaseBoard .validChecks {
   padding: 14px 16px;

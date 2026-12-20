@@ -103,7 +103,7 @@ function App() {
           <Layers />
           FlowProof
         </strong>
-        <nav>
+        <nav aria-label="FlowProof">
           {[3, 1, 0, 2].map((i) => {
             const t = tabs[i];
             const Icon = [History, Network, ShieldCheck, FlaskConical][i];

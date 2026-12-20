@@ -57,9 +57,8 @@ export function Regressions({
         </button>
       </div>
       <p>
-        Set expectations for individual cases. Change the proposed guards above
-        to retest the same inputs. Checks run from event one. In Jira, changes
-        are saved to your account.
+        Save expected outcomes to your account in Jira. Changing guards reruns
+        each check from the first event.
       </p>
       <div className="runActions">
         <button
@@ -76,7 +75,7 @@ export function Regressions({
         >
           Download checks
         </button>
-        <label>
+        <label className="loadChecks">
           Load checks
           <input
             type="file"
