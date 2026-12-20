@@ -123,6 +123,85 @@ async function checkJira() {
     await click("Check completions");
     await preview.locator(".recentEdge").first().waitFor();
     assert.equal(await preview.locator(".recentEdge").count(), total);
+    if (process.argv.includes("--measure-history")) {
+      const readRows = () =>
+        preview
+          .locator(".recentEdge")
+          .evaluateAll((elements) =>
+            elements.map((e) => [
+              e.firstElementChild!.textContent!,
+              e.lastElementChild!.textContent!,
+            ]),
+          );
+      const expected = await readRows();
+      const item = await page.context().newPage();
+      try {
+        await item.goto(origin + "/browse/FPAY-28", {
+          waitUntil: "domcontentloaded",
+        });
+        await item.getByText("History", { exact: true }).first().waitFor();
+        const start = Date.now();
+        for (const [key, outcome] of expected) {
+          assert.match(key, /^FPAY-\d+$/);
+          await item.goto(origin + "/browse/" + key, { waitUntil: "commit" });
+          await item.getByText("History", { exact: true }).first().click();
+          const event = item
+            .locator('[data-testid*="transition-history-item.history-item"]')
+            .first();
+          try {
+            await event.waitFor({ timeout: 5000 });
+          } catch {
+            await item.getByText("History", { exact: true }).first().click();
+            await event.waitFor({ timeout: 10000 });
+          }
+          const edge = (await event.innerText())
+            .split("\n")
+            .filter((v) => /^(In Progress|Backlog|Done)$/i.test(v));
+          assert.deepEqual(edge, [
+            outcome === "Retained" ? "In Progress" : "Backlog",
+            "Done",
+          ]);
+        }
+        const historiesMs = Date.now() - start;
+        await page.bringToFront();
+        const recheck = Date.now();
+        await click("Check completions");
+        await preview.locator(".recentEdge").first().waitFor();
+        const recheckMs = Date.now() - recheck;
+        assert.deepEqual(await readRows(), expected);
+        console.log({ items: expected.length, historiesMs, recheckMs });
+      } finally {
+        await item.close();
+      }
+    }
+    // FPAY has one Done status with a global incoming transition.
+    for (const row of await preview.locator(".recentEdge").all()) {
+      const key = await row.locator("b").first().innerText();
+      assert.match(key, /^FPAY-\d+$/);
+      const response = await page.request.get(
+        origin + "/rest/api/3/issue/" + key + "/changelog?maxResults=100",
+      );
+      assert(response.ok());
+      const history = await response.json();
+      assert(history.isLast && history.total === history.values.length);
+      const latest = history.values
+        .flatMap(
+          (entry: {
+            items: { fieldId: string; fromString: string; toString: string }[];
+          }) => entry.items,
+        )
+        .filter((change: { fieldId: string }) => change.fieldId === "status")
+        .at(-1);
+      assert.equal(latest?.toString, "Done");
+      assert.equal(
+        await row.locator("span").innerText(),
+        latest.fromString + " → Done",
+      );
+      assert.equal(
+        await row.locator("b").last().innerText(),
+        latest.fromString === "In Progress" ? "Retained" : "Would block",
+      );
+    }
     const note = decodeURIComponent(
       (await preview.locator("a").getAttribute("href"))!,
     );
