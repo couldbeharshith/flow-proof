@@ -4,7 +4,7 @@ FlowProof for Jira Cloud helps teams examine workflow history and create protect
 
 ## What FlowProof processes
 
-- Project selection and history review use project metadata, statuses and changelogs for up to ten visible completed items. Workflow analysis reads Jira configuration and can parse exported automation rules in the browser.
+- Project selection and history review use project metadata, statuses and changelogs for up to ten visible completed items. Transition inspection maps a selected issue’s current project and issue type to its workflow scheme. Workflow analysis reads Jira configuration and can parse exported automation rules in the browser.
 - A downloadable regression records numbered stages, the position of completion and the two requirements. It omits names and Jira identifiers. A distinctive sequence can still be recognizable. Keep exports private. Opening a regression does not fetch Jira data.
 - Work item checks can read identifiers, summary, description, links, labels, status history, permissions, reporter and assignee details including account identifiers and display names. Teamwork Graph helps identify dependencies. Disclosure tracing follows up to ten visible linked items across two hops.
 - Protected follow-ups are Jira records referencing the source key. Their visibility and retention follow Jira settings. Consider who has access to the destination before creating a task.
