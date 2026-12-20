@@ -1309,3 +1309,20 @@ form.runActions button {
 .edge meter::-webkit-meter-optimum-value {
   background: #ce5533;
 }
+.edge .mapping {
+  flex-basis: 100%;
+  padding: 16px;
+  background: white;
+  border-radius: 10px;
+  border-left: 4px solid #6656d5;
+  overflow-wrap: anywhere;
+}
+.mapping h3 {
+  margin: 6px 0 12px;
+}
+.mapping p {
+  margin: 8px 0;
+}
+.mapping small {
+  display: block;
+}

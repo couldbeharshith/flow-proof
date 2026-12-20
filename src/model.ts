@@ -1,7 +1,13 @@
 export type Workflow = {
   name: string;
-  nodes: { id: string; name: string; done: boolean }[];
-  edges: { from: string; to: string; name: string; checks?: string[] }[];
+  nodes: { id: string; statusId?: string; name: string; done: boolean }[];
+  edges: {
+    from: string;
+    to: string;
+    transitionId?: string;
+    name: string;
+    checks?: string[];
+  }[];
 };
 export function inspect(w: Workflow) {
   const reachable = new Set<string>(),
@@ -46,4 +52,16 @@ export function bypass(w: Workflow, required: string) {
         queue.push([...path, edge.to]);
   }
   return [];
+}
+export function matchTransition(workflow: Workflow, ids: string[]) {
+  const nodes = ids.map((id) =>
+    workflow.nodes.filter((n) => n.statusId === id),
+  );
+  if (ids.length !== 2 || nodes.some((group) => group.length !== 1))
+    return null;
+  const [[from], [to]] = nodes;
+  if (from.done || !to.done) return null;
+  return workflow.edges.filter(
+    (e) => e.to === to.id && (e.from === "*" || e.from === from.id),
+  );
 }

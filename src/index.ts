@@ -122,16 +122,18 @@ resolver.define("workflows", async () => {
   }
   return [...new Set(names)];
 });
-resolver.define("workflow", async ({ payload }) => {
+resolver.define("workflow", async ({ payload }) => readWorkflow(payload.name));
+async function readWorkflow(name: string) {
   const data = await json(
     await api.asUser().requestJira(route`/rest/api/3/workflows`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ workflowNames: [payload.name] }),
+      body: JSON.stringify({ workflowNames: [name] }),
     }),
   );
   const w = data.workflows?.[0];
-  if (!w) throw Error("Workflow unavailable");
+  if (!w || data.workflows.length !== 1 || w.name !== name)
+    throw Error("Workflow unavailable");
   const result: Workflow = {
     name: w.name,
     nodes: w.statuses.map((item: any) => {
@@ -140,6 +142,7 @@ resolver.define("workflow", async ({ payload }) => {
       );
       return {
         id: item.statusReference,
+        statusId: status?.id?.toString(),
         name: status?.name ?? item.statusReference,
         done: status?.statusCategory === "DONE",
       };
@@ -154,6 +157,7 @@ resolver.define("workflow", async ({ payload }) => {
         from,
         to: t.toStatusReference,
         name: t.name,
+        transitionId: t.id,
         checks: [
           ...(t.validators ?? []).map(
             (v: any) => "Validator · " + (v.ruleKey ?? "custom"),
@@ -169,6 +173,33 @@ resolver.define("workflow", async ({ payload }) => {
     ),
   };
   return result;
+}
+resolver.define("transition", async ({ payload }) => {
+  const { key } = payload;
+  if (typeof key !== "string" || !/^([A-Z][A-Z0-9_]+)-\d+$/.test(key))
+    throw Error("Invalid key");
+  const jira = api.asUser();
+  const issue = await json(
+    await jira.requestJira(
+      route`/rest/api/3/issue/${key}?fields=project,issuetype`,
+    ),
+  );
+  if (issue.key !== key || !issue.fields.issuetype?.id)
+    throw Error("Issue changed");
+  const { project, issuetype } = issue.fields;
+  const data = await json(
+    await jira.requestJira(
+      route`/rest/api/3/workflowscheme/project?projectId=${project.id}`,
+    ),
+  );
+  const matches = data.values.filter((v: any) =>
+    v.projectIds?.some((id: any) => String(id) === project.id),
+  );
+  const scheme = matches.length === 1 ? matches[0].workflowScheme : null;
+  if (!scheme?.issueTypeMappings) throw Error("Unknown mapping");
+  const name = scheme.issueTypeMappings[issuetype.id] ?? scheme.defaultWorkflow;
+  if (!name) throw Error("No configured workflow");
+  return { type: issuetype.name, workflow: await readWorkflow(name) };
 });
 resolver.define("graph", async ({ payload, context }) => {
   const issue = await json(

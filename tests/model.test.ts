@@ -65,3 +65,22 @@ test("ContextVault reads rich text and measures fictional classification control
       ).restricted,
     ).toBe(expected);
 });
+import { matchTransition } from "../src/model";
+test("configured completion matches specific and global alternatives by Jira ID", () => {
+  const nodes = [
+    { id: "a", statusId: "44", name: "To Do", done: false },
+    { id: "b", statusId: "77", name: "Done", done: true },
+  ];
+  const edges = ["start", "a", "x", "*"].map((from) => ({
+    from,
+    to: "b",
+    name: "Close",
+  }));
+  const w = { nodes, edges, name: "Delivery" };
+  expect(matchTransition(w, ["44", "77"])).toEqual([edges[1], edges[3]]);
+  expect(matchTransition(w, ["44", "99"])).toBeNull();
+  expect(
+    matchTransition({ ...w, nodes: [...nodes, nodes[0]] }, ["44", "77"]),
+  ).toBeNull();
+  expect(matchTransition({ ...w, edges: [] }, ["44", "77"])).toEqual([]);
+});

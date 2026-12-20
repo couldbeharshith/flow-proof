@@ -1,3 +1,4 @@
+import { TransitionCheck } from "./TransitionCheck";
 import { GateReplay } from "./GateReplay";
 import { gateCase, validateCase, type GateCase } from "../src/gates";
 import { useState, useEffect } from "react";
@@ -306,6 +307,11 @@ export function Backtest({ inspect }: { inspect: (key: string) => void }) {
                             Compare visited path
                           </button>
                         )}
+                        <TransitionCheck
+                          key={[project, stage, other, edge.index].join(":")}
+                          issue={sample.rows[edge.index].key}
+                          ids={edge.ids}
+                        />
                       </div>
                     ))}
                   </section>

@@ -50,6 +50,14 @@ async function checkJira() {
   const total = await rows.count();
   assert(total > 0 && total <= 10);
   const shared = f.locator(".edge").filter({ hasText: "Backlog → Done" });
+  await click("Inspect this transition");
+  const mapping = await shared.locator(".mapping").innerText();
+  if (process.argv.includes("--limited")) {
+    assert.match(mapping, /Unverified|Done · #41 · Any status/);
+  } else {
+    assert.match(mapping, /Done · #41 · Any status/);
+    await click("Hide configuration");
+  }
   await shared
     .getByRole("button", { name: "Replay FPAY-24", exact: true })
     .click();
