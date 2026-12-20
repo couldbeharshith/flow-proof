@@ -1,3 +1,8 @@
+import { Testing } from "./Testing";
+import { SuiteSetup } from "./SuiteSetup";
+import type { Plan } from "../src/import";
+import type { Settings } from "../src/model";
+import { FlaskConical } from "lucide-react";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -24,7 +29,12 @@ export async function invoke<T>(name: string, data: object): Promise<T> {
     ? (value.body as T)
     : value;
 }
-const tabs = ["Review history", "Workflow paths", "Work item"];
+const tabs = [
+  "Review history",
+  "Workflow paths",
+  "Work item",
+  "Workflow tests",
+];
 function Evidence({ issue }: { issue: string }) {
   const [result, set] = useState<{
     state: string;
@@ -70,7 +80,9 @@ function Evidence({ issue }: { issue: string }) {
   );
 }
 function App() {
-  const [page, go] = useState(0),
+  const [plan, attach] = useState<Plan>(),
+    [suite, runSuite] = useState<Settings>();
+  const [page, go] = useState(3),
     [key, set] = useState(""),
     [issue, inspect] = useState(""),
     [revision, refresh] = useState(0);
@@ -90,8 +102,9 @@ function App() {
           FlowProof
         </strong>
         <nav>
-          {tabs.map((t, i) => {
-            const Icon = [History, Network, ShieldCheck][i];
+          {[3, 1, 0, 2].map((i) => {
+            const t = tabs[i];
+            const Icon = [History, Network, ShieldCheck, FlaskConical][i];
             return (
               <button
                 key={t}
@@ -107,6 +120,29 @@ function App() {
         </nav>
       </header>
       <main>
+        <div hidden={page !== 3}>
+          {suite ? (
+            <Testing
+              initial={suite}
+              active={page === 3}
+              configure={() => {
+                runSuite(undefined);
+                window.scrollTo(0, 0);
+              }}
+            />
+          ) : (
+            <SuiteSetup
+              key={plan ? JSON.stringify(plan) : "empty"}
+              plan={plan}
+              clear={() => attach(undefined)}
+              browse={() => go(1)}
+              launch={(s) => {
+                runSuite(s);
+                window.scrollTo(0, 0);
+              }}
+            />
+          )}
+        </div>
         <div hidden={page !== 0}>
           <Backtest inspect={open} />
         </div>
@@ -116,7 +152,14 @@ function App() {
             Check how work can reach completion and identify paths that need
             closer review.
           </p>
-          <Studio />
+          <Studio
+            apply={(p) => {
+              attach(p);
+              runSuite(undefined);
+              go(3);
+              window.scrollTo(0, 0);
+            }}
+          />
         </div>
         <div hidden={page !== 2}>
           <h1>Inspect a work item</h1>

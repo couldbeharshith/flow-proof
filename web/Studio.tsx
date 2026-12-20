@@ -3,7 +3,11 @@ import { ArrowRight } from "lucide-react";
 import { inspect, type Workflow } from "../src/model";
 import { automation, paths } from "../src/import";
 import { invoke } from "./main";
-export function Studio() {
+export function Studio({
+  apply,
+}: {
+  apply: (plan: import("../src/import").Plan) => void;
+}) {
   const [workflow, load] = useState<Workflow>(),
     [review, pick] = useState(""),
     [error, show] = useState(""),
@@ -31,6 +35,8 @@ export function Studio() {
       wait(false);
     }
   }
+  const [create, task] = useState(false),
+    [copy, send] = useState(false);
   const [rule, selectRule] = useState(-1);
   const effect = rules?.effects[rule] ?? rules;
   const routes = workflow ? paths(workflow, review) : [];
@@ -185,6 +191,49 @@ export function Studio() {
         </>
       )}
       <p>Unverified · {unknown.join(" · ")}</p>
+      {workflow && review && routes.length > 0 && (
+        <>
+          {!effect && (
+            <>
+              <h3>Proposed automation effects</h3>
+              <p>
+                Choose the actions to test when no rules have been imported.
+                Unchecked actions are excluded.
+              </p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={create}
+                  onChange={(e) => task(e.target.checked)}
+                />
+                Create a task
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={copy}
+                  onChange={(e) => send(e.target.checked)}
+                />
+                Copy the description to another audience
+              </label>
+            </>
+          )}
+          <button
+            className="primary"
+            onClick={() =>
+              apply({
+                name: workflow.name,
+                paths: routes,
+                unknown,
+                create: effect?.create ?? create,
+                copy: effect?.copy ?? copy,
+              })
+            }
+          >
+            Test these paths <ArrowRight />
+          </button>
+        </>
+      )}
     </section>
   );
 }

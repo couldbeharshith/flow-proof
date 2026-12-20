@@ -24,7 +24,8 @@ async function checkJira() {
     .first();
   const click = (name: string) =>
     f.getByRole("button", { name, exact: true }).click();
-  await f.getByText("Review completed work").waitFor({ timeout: 300000 });
+  await f.getByText("Test a workflow change").waitFor({ timeout: 300000 });
+  await click("Review history");
   if (process.argv.includes("--limited")) {
     const result = await page.request.get(
       origin + "/rest/api/3/mypermissions",

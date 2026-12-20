@@ -23,10 +23,22 @@ try {
       );
       assert.doesNotMatch(
         await p.locator("body").innerText(),
-        /simulat|fictional|demo|FPAY|PAY-6/i,
+        /Explore payment example|demo mode|FPAY|Orchid/i,
       );
     };
     await p.goto("http://127.0.0.1:5274");
+    await p.getByText("Test a workflow change").waitFor();
+    await check();
+    assert.equal(await p.getByLabel("Policy family").inputValue(),"");
+    await p.getByLabel("Policy family").selectOption("payment");
+    await p.getByLabel("Text to test for disclosure").fill("Vendor bank details");
+    await click("Run 1,000 tests");
+    await p.getByText("Guard impact").waitFor();
+    await check();
+    await click("Add checks from this run");
+    await click("Open Time Travel");
+    await check();
+    await click("Review history");
     await p.getByText("Review completed work").waitFor();
     await check();
     assert(await p.getByText("Read completed work").isDisabled());

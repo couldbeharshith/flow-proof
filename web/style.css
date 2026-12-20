@@ -1326,3 +1326,92 @@ form.runActions button {
 .mapping small {
   display: block;
 }
+
+.setupGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 22px;
+}
+.setup h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.setup h2 svg {
+  color: var(--purple);
+}
+.setupGrid section {
+  margin-bottom: 18px;
+}
+.setupGrid section label {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.setupGrid form textarea {
+  width: 100%;
+  min-height: 86px;
+}
+.steps {
+  padding: 0;
+  list-style: none;
+  counter-reset: steps;
+}
+.steps li {
+  position: relative;
+  padding: 6px 0 6px 42px;
+  counter-increment: steps;
+}
+.steps li:before {
+  content: counter(steps);
+  background: #eeebff;
+  color: #4734bf;
+  border-radius: 50%;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: 0;
+  font-weight: 650;
+}
+.steps p {
+  margin-top: 6px;
+}
+.suiteNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.suiteNav nav button {
+  padding: 12px;
+  font-size: 13px;
+}
+.suiteNav > button {
+  flex-shrink: 0;
+}
+.savedRun {
+  margin: 6px 0;
+  white-space: normal;
+  text-align: left;
+}
+.suiteBody code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .setupGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .suiteNav {
+    flex-wrap: wrap;
+  }
+  .suiteNav nav,
+  header nav {
+    max-width: 100%;
+  }
+  .suiteNav > button {
+    margin-bottom: 10px;
+  }
+}
