@@ -1,6 +1,9 @@
 import { useState } from "react";
 import {
   expectations,
+  exportChecks,
+  importChecks,
+  checkLimit,
   examples,
   evaluateCase,
   type Expectation,
@@ -39,7 +42,7 @@ export function Regressions({
                   [...items, ...next].map((v) => [JSON.stringify(v), v]),
                 ).values(),
               );
-              if (list.length > 24) throw Error();
+              if (list.length > checkLimit) throw Error();
               update(list);
               notify(
                 next.length +
@@ -58,6 +61,55 @@ export function Regressions({
         to retest the same inputs. Checks run from event one and last until
         reload.
       </p>
+      <div className="runActions">
+        <button
+          disabled={!items.length}
+          onClick={() => {
+            const link = document.createElement("a");
+            link.download = "flowproof-checks.json";
+            link.href = URL.createObjectURL(
+              new Blob([exportChecks(items)], { type: "application/json" }),
+            );
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+          }}
+        >
+          Download checks
+        </button>
+        <label>
+          Load checks
+          <input
+            type="file"
+            accept=".json"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              try {
+                if (file.size > 250000) throw Error();
+                const rows = importChecks(await file.text());
+                const next = Array.from(
+                  new Map(
+                    [...items, ...rows].map((r) => [JSON.stringify(r), r]),
+                  ).values(),
+                );
+                if (next.length > checkLimit) {
+                  notify("Up to 24 checks. Remove some before importing.");
+                  return;
+                }
+                update(next);
+                notify(
+                  "Local file · " +
+                    (next.length - items.length) +
+                    " checks added. Origin unverified. Results recomputed against your proposed guards.",
+                );
+              } catch {
+                notify("Invalid checks file. Existing checks kept.");
+              }
+            }}
+          />
+        </label>
+      </div>
       {message && <small role="status">{message}</small>}
       {items.length > 0 && (
         <>

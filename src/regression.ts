@@ -98,3 +98,87 @@ export function examples(settings: Settings) {
     return match ? [regression(safe, match.id, expected, 7)] : [];
   });
 }
+
+export const checkLimit = 24;
+export function exportChecks(rows: Regression[]) {
+  if (!rows.length || rows.length > checkLimit)
+    throw Error("Invalid check count");
+  return JSON.stringify({
+    format: "FlowProof/checks/1",
+    checks: rows.map((r) => {
+      const { settings: s, ...item } = regression(
+        r.settings,
+        r.id,
+        r.expected,
+        r.reference,
+      );
+      const { plan, point, note, aliases, ...policy } = s;
+      return {
+        ...item,
+        policy,
+        routes: plan
+          ? {
+              create: plan.create,
+              copy: plan.copy,
+              paths: plan.paths.map((p) => [p.names.length, p.reviewed]),
+            }
+          : undefined,
+      };
+    }),
+  });
+}
+export function importChecks(text: string): Regression[] {
+  const bad = (): never => {
+    throw Error("Invalid regression bundle");
+  };
+  if (text.length > 250000) return bad();
+  const input = JSON.parse(text);
+  if (
+    input?.format !== "FlowProof/checks/1" ||
+    !Array.isArray(input.checks) ||
+    !input.checks.length ||
+    input.checks.length > checkLimit
+  )
+    return bad();
+  return input.checks.map((item: any) => {
+    const { policy, routes, id, expected, reference } = item;
+    if (typeof policy?.sensitivity !== "boolean") return bad();
+    let plan;
+    if (routes !== undefined) {
+      if (
+        !Array.isArray(routes.paths) ||
+        !routes.paths.length ||
+        routes.paths.length > 200 ||
+        typeof routes.create !== "boolean" ||
+        typeof routes.copy !== "boolean"
+      )
+        return bad();
+      plan = {
+        name: "Saved Jira paths",
+        unknown: ["Transition rules and destination access"],
+        create: routes.create,
+        copy: routes.copy,
+        paths: routes.paths.map((pair: unknown) => {
+          if (
+            !Array.isArray(pair) ||
+            pair.length !== 2 ||
+            !Number.isInteger(pair[0]) ||
+            pair[0] < 1 ||
+            pair[0] > 100 ||
+            typeof pair[1] !== "boolean"
+          )
+            return bad();
+          return { names: Array(pair[0]).fill(""), reviewed: pair[1] };
+        }),
+      };
+    }
+    const row = regression({ ...policy, plan }, id, expected, reference);
+    const canonical = JSON.parse(exportChecks([row])).checks[0].policy;
+    if (
+      Object.keys(policy).length !== Object.keys(canonical).length ||
+      Object.keys(canonical).some((k) => policy[k] !== canonical[k])
+    )
+      return bad();
+    return row;
+  });
+}

@@ -22,8 +22,10 @@ In Simulation Studio enter a project key under **Test a gate against Jira histor
 
 ### Repeat a release check
 
-- [x] On the default payment example choose **Overview → Add checks from this run**. Confirm four preserved checks. Turn off deduplication. Only PAY-6 regresses. Choose **Replay event 5** and compare the first duplicate with the reference suppression. Restore the guard and return to Overview. The required hold stays a pass alongside legitimate completion. Choose an expectation explicitly or reopen a saved simulation and **Add regression check**. Each case uses its own original settings and reference. Imported behavior stays unverified. The current check list resets on reload.
+- [x] On the default payment example choose **Overview → Add checks from this run**. Confirm four preserved checks. Turn off deduplication. Only PAY-6 regresses. Choose **Replay event 5** and compare the first duplicate with the reference suppression. Restore the guard and return to Overview. The required hold stays a pass alongside legitimate completion. Choose an expectation explicitly or reopen a saved simulation and **Add regression check**. Each case uses its own original settings and reference. Imported behavior stays unverified. Use **Download checks** to retain the list across reloads. **Load checks** merges a file into the session and tests the proposed guards currently selected. The release decision still reflects the full current suite.
 - [x] Local verification passed 31 tests, 1,023 assertions, both Custom UI builds and Chrome at 1320, 832 and 390 pixels. Automated checks cover malformed files, anonymous download and reopen, expected and unexpected holds, isolated regression, replay and repair.
+
+- [x] Portable regression files round-tripped after browser refresh and preserved the expected outcome and baseline. Tests reject malformed route lengths and policy fields and ignore injected verdicts. 32 tests and 1,028 assertions passed. Browser checks ran on desktop, Jira-width and mobile layouts.
 
 ## Verified on the development site
 

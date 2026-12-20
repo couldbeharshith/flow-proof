@@ -34,6 +34,15 @@ try {
     await page.getByLabel("Deduplicate by request").uncheck();
     await page.getByText("1 regressed", { exact: true }).waitFor();
     await check();
+    const checkDownload = page.waitForEvent("download");
+    await click("Download checks");
+    const checkFile = await (await checkDownload).path();
+    await page.reload();
+    await click("Overview");
+    await page.getByLabel("Load checks").setInputFiles(checkFile);
+    await page.getByText("4 preserved", { exact: true }).waitFor();
+    await page.getByLabel("Deduplicate by request").uncheck();
+    await page.getByText("1 regressed", { exact: true }).waitFor();
     await click("Replay event 5");
     await page.getByText(/First divergence at event 5/).waitFor();
     await page.locator("aside").getByLabel("Deduplicate by request").check();

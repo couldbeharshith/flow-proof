@@ -12,6 +12,8 @@ FlowProof tests workflows and protects selected Jira actions. Use fictional reco
 
 The optional semantic review sends the fictional example you enter (up to 800 characters) and selected audience and recipient to Rovo when you choose to send it. Keep real customer data out of this field. Jira disclosure analysis separately follows up to ten visible linked issues across two hops.
 
+Downloaded check sets include simulated case numbers, policy settings, route lengths, review flags, expected outcomes and reference guards. They omit source text, status names, project names and issue IDs. Reopening a set tests the proposed guards in your browser. Treat downloaded files as potentially sensitive.
+
 Saved cases retain the selected scenario, replay position, guard choices and policy settings. Downloaded evidence contains simulated events, generated case data and rule outcomes. Review it before sharing. Project administrators may enter descriptions and examples alongside restricted terms. Use fictional text only.
 
 ## Storage and sharing

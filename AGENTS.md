@@ -19,7 +19,7 @@ Simulation Studio reads up to ten recently updated Done issues via asUser for a 
 
 ## Expected outcomes
 
-Use Overview → Add checks from this run for representative completion, protective hold, duplicate suppression and redaction checks. Add an individual simulation from Time Travel with the fork reset. For saved cases reopen the case and choose Add regression check. The session list lasts until reload and supports 24 checks. src/regression.ts evaluates each sanitized input from the first event against its reference and the current guards. A different policy violation still fails a check. Preserve imported uncertainty. Historical status evidence has its own replay under Simulation Studio.
+Use Overview → Add checks from this run for representative completion, protective hold, duplicate suppression and redaction checks. Add an individual simulation from Time Travel with the fork reset. For saved cases reopen the case and choose Add regression check. The session list supports 24 checks. Use Download checks to retain a reusable set and Load checks to merge after reload. The FlowProof/checks/1 file carries sanitized policies, route shapes, expected outcomes and reference guards only. Always recompute using current proposed guards. Treat file origin as unverified. src/regression.ts evaluates each sanitized input from the first event against its reference and the current guards. A different policy violation still fails a check. Preserve imported uncertainty. Historical status evidence has its own replay under Simulation Studio.
 
 ## Independent release review
 
