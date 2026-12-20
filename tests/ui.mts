@@ -52,6 +52,21 @@ try {
     await check();
     await click("Add checks from this run");
     await click("Open Time Travel");
+    const chart = p.getByRole("group", { name: "Workflow event map" });
+    await chart
+      .getByRole("button", { name: "Inspect event 1", exact: true })
+      .click();
+    assert.equal(
+      await p.getByLabel("Event", { exact: true }).inputValue(),
+      "0",
+    );
+    await chart
+      .getByRole("button", { name: "Inspect event 2", exact: true })
+      .click();
+    assert.equal(
+      await p.getByLabel("Event", { exact: true }).inputValue(),
+      "1",
+    );
     await check();
     await click("Security Center");
     await p

@@ -1,7 +1,14 @@
+import { EventMap } from "./EventMap";
+import {
+  Maximize2,
+  Minimize2,
+  Bookmark,
+  Download,
+  FoldHorizontal,
+} from "lucide-react";
 import { useState } from "react";
 import {
   firstDifference,
-  eventState,
   minimize,
   type Checkpoint,
   report,
@@ -53,18 +60,17 @@ export function Trace({
           baseline,
         )
       : null;
-  const n = Math.max(a.length, b.length);
-  const x = (i: number) => 26 + (648 * i) / Math.max(n - 1, 1);
-  const y = (i: number, lane: number) =>
-    difference < 0 || i < difference ? 41 : lane ? 65 : 17;
-  const short = n > 34;
   return (
     <div className="branchView">
       <div className="branchActions">
         <button onClick={toggle}>
+          {focus ? <Minimize2 /> : <Maximize2 />}
           {focus ? "Exit focus" : "Focus replay"}
         </button>
-        <button onClick={save}>Save case</button>
+        <button onClick={save}>
+          <Bookmark />
+          Save case
+        </button>
         <button
           onClick={() => {
             const blob = new Blob([JSON.stringify(report(s, point), null, 2)], {
@@ -78,70 +84,20 @@ export function Trace({
             setTimeout(() => URL.revokeObjectURL(link.href), 5000);
           }}
         >
+          <Download />
           Export evidence
         </button>
         <button disabled={!t} className="outline" onClick={() => expand(!show)}>
+          <FoldHorizontal />
           {show ? "Close reduction" : "Minimize failure"}
         </button>
       </div>
-      <svg
-        viewBox="0 0 700 82"
-        role="img"
-        aria-label="Branching event paths. Select a point or use arrow keys to step."
-      >
-        <path
-          d={"M" + x(event) + " 2v78"}
-          stroke="#6252dc"
-          strokeDasharray="3 3"
-        />
-        {lanes.map((lane, j) => (
-          <g key={j}>
-            <polyline
-              fill="none"
-              stroke={j ? "#007d71" : "#7263d6"}
-              strokeWidth="2.6"
-              points={lane.map((_, i) => x(i) + "," + y(i, j)).join(" ")}
-            />
-            {lane.map((v, i) => (
-              <g key={i} onClick={() => seek(i)} style={{ cursor: "pointer" }}>
-                <title>
-                  {(j ? "Candidate" : "Baseline") +
-                    " · " +
-                    (i + 1) +
-                    " · " +
-                    v.title}
-                </title>
-                <circle
-                  cx={x(i)}
-                  cy={y(i, j)}
-                  r={event === i ? 10 : short ? 3 : 6}
-                  fill={
-                    v.fail !== undefined
-                      ? "#c33745"
-                      : i <= event
-                        ? j
-                          ? "#007d71"
-                          : "#7263d6"
-                        : "#b9bed2"
-                  }
-                  stroke="white"
-                  strokeWidth="1.5"
-                />
-                {(!short || event === i) && (
-                  <circle cx={x(i)} cy={y(i, j)} r="14" fill="transparent" />
-                )}
-              </g>
-            ))}
-          </g>
-        ))}
-      </svg>
-      <div className="states">
-        {lanes.map((lane, i) => (
-          <div key={i}>
-            <b>{i ? "Candidate" : "Baseline"}</b> {eventState(lane, event)}
-          </div>
-        ))}
-      </div>
+      <EventMap
+        lanes={lanes}
+        event={event}
+        difference={difference}
+        seek={seek}
+      />
       {show && t && reduced && (
         <div className="reduction">
           <label>

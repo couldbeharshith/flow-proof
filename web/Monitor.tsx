@@ -6,7 +6,13 @@ import {
   useState,
   useCallback,
 } from "react";
-import { Radio, RefreshCw, Download } from "lucide-react";
+import {
+  Radio,
+  RefreshCw,
+  Download,
+  ShieldAlert,
+  GitPullRequestArrow,
+} from "lucide-react";
 import type { Watch, Review } from "../src/watch";
 import type { Settings } from "../src/model";
 import { snapshot } from "../src/evidence";
@@ -185,13 +191,21 @@ export function WatchProvider({
           >
             <div aria-live="polite">
               <strong>
-                <Radio />{" "}
-                {r.blocked
-                  ? "Hold release"
-                  : r.changed
-                    ? "Workflow changed"
-                    : "Watching Jira"}{" "}
-                · {r.settings.plan?.name}
+                <span className="watchStatus">
+                  {r.blocked ? (
+                    <ShieldAlert />
+                  ) : r.changed ? (
+                    <GitPullRequestArrow />
+                  ) : (
+                    <Radio />
+                  )}
+                  {r.blocked
+                    ? "Hold release"
+                    : r.changed
+                      ? "Workflow changed"
+                      : "Watching Jira"}
+                </span>
+                {r.settings.plan?.name}
               </strong>
               <small>
                 {checked} · {r.settings.count.toLocaleString()} scenarios

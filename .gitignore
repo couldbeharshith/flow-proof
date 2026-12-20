@@ -11,3 +11,6 @@ node_modules/
 /FlowProof-demo-*.mp4
 /FlowProof-demo-*.srt
 /FlowProof-judge-link.txt
+flowproof-watch*.json
+flowproof-review*.txt
+flowproof-checks*.json
