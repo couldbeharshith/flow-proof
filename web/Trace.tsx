@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { eventState, minimize, type Checkpoint, report } from "../src/decision";
+import {
+  firstDifference,
+  eventState,
+  minimize,
+  type Checkpoint,
+  report,
+} from "../src/decision";
 import { type Scenario, type Settings, type Step } from "../src/model";
 import { labels, descriptor } from "../src/profiles";
 export function Trace({
@@ -25,7 +31,7 @@ export function Trace({
 }) {
   const [show, expand] = useState(false);
   const { event, baseline, mask, fork } = point;
-  const difference = a.findIndex((x, i) => x.title !== b[i]?.title);
+  const difference = (firstDifference(a, b) ?? 0) - 1;
   const lanes = [a, b];
   const targets = lanes.flatMap((lane, j) =>
     lane.flatMap((x, i) =>

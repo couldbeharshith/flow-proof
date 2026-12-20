@@ -2,7 +2,7 @@ import api, { route } from "@forge/api";
 import { kvs, WhereConditions } from "@forge/kvs";
 import { randomUUID, createHash } from "node:crypto";
 import { assess, snapshot } from "./evidence";
-import { gate, minimize } from "./decision";
+import { firstDifference, gate, impact, minimize } from "./decision";
 import { defaults, labels, descriptor } from "./profiles";
 import type { Settings } from "./model";
 import Resolver from "@forge/resolver";
@@ -614,7 +614,11 @@ export async function investigate(input: {
   const cases = generate(settings);
   const selected = cases[Number(input.scenario) - 1];
   const before = run(settings, baseline, cases);
-  const outcomes = new Map([[baseline, before.failed]]);
+  const proposalRun = run(settings, proposed, cases);
+  const outcomes = new Map([
+    [baseline, before.failed],
+    [proposed, proposalRun.failed],
+  ]);
   function failures(m: number) {
     if (!outcomes.has(m)) outcomes.set(m, run(settings, m, cases).failed);
     return outcomes.get(m)!;
@@ -625,6 +629,7 @@ export async function investigate(input: {
     guard: number,
     end?: number,
     start = 0,
+    changed?: number | null,
   ) {
     const steps = replay(c, settings, guard, start, baseline).slice(0, end);
     return steps
@@ -634,13 +639,28 @@ export async function investigate(input: {
           i < 4 ||
           i === steps.length - 1 ||
           i === start ||
+          i + 1 === changed ||
           (steps.findIndex((v) => v.title === s.title) === i &&
             s.actor !== "Workflow"),
       )
-      .slice(0, 12);
+      .filter((v, i) => i < 11 || v.event === changed);
   }
+  const original = selected ? replay(selected, settings, baseline) : [];
+  const candidate = selected
+    ? replay(selected, settings, proposed, fork, baseline)
+    : [];
+  const difference = firstDifference(original, candidate);
   return {
     ...gate(settings, failures(proposed)),
+    impact: impact(before, proposalRun),
+    selectedFirstDifference: difference,
+    selectedChange: difference
+      ? {
+          event: difference,
+          before: original[difference - 1]?.title ?? "Ended",
+          after: candidate[difference - 1]?.title ?? "Ended",
+        }
+      : null,
     removalCost: guards.flatMap((guard, i) =>
       mask & (1 << i) ? [{ guard, failures: failures(mask ^ (1 << i)) }] : [],
     ),
@@ -651,15 +671,15 @@ export async function investigate(input: {
     proposedFailures: failures(proposed),
     selected,
     baselineGuards: guards.filter((_, i) => baseline & (1 << i)),
-    selectedTrace: selected ? evidence(selected, baseline) : [],
+    selectedTrace: selected
+      ? evidence(selected, baseline, undefined, 0, difference)
+      : [],
     selectedForkEvent: fork + 1,
     selectedProposal: selected
-      ? evidence(selected, proposed, undefined, fork)
+      ? evidence(selected, proposed, undefined, fork, difference)
       : [],
     selectedProposalStillFails: selected
-      ? replay(selected, settings, proposed, fork, baseline).some(
-          (step) => step.fail !== undefined,
-        )
+      ? candidate.some((step) => step.fail !== undefined)
       : undefined,
     correctedTrace: selected ? evidence(selected, mask) : [],
     settings: {

@@ -2,12 +2,26 @@
 
 Update this file whenever work changes. Mark a box complete only after its acceptance check passes. Keep deployment, live validation and submission separate.
 
+## Judge quickstart · Three minutes in Jira
+
+A release engineer is changing how Jira approves deployments. Can an author ship their own change? Can the team stop that path without holding legitimate requests? Start in Jira → Apps → FlowProof on an installed site. The fictional examples require no writes, external credentials or project setup.
+
+1. **Replay the decision.** From Time Travel choose **Explore deployment example**. At REL-3 event 2 the author signs off. Independent review holds the candidate. Choose **Minimize failure** to isolate the two events. Toggle the approval guard and watch the same inputs change. Restore it, save the case and export the evidence.
+2. **Challenge the result.** Choose **Explore payment example** → **Overview**. Clear Redact before sharing, pin current guards, then clear Deduplicate by request. Run 1,000 scenarios with seed 17. The baseline has 243 failures and the proposal has 444. Select **New** to inspect 413 cases gaining a violation, including 212 already failing another check. The first such row shows the extra task. Re-enable deduplication to eliminate the regression.
+3. **Make the release decision.** The regression raises modeled tasks from 484 to 1,786. Exposure stays at 243 copies. Restoring deduplication alone still leaves those disclosures. Add redaction and check that none of the 24 independently reviewed, single-delivery internal controls are held. These are scenario counts. No production savings are assumed.
+4. **Verify on your own inputs.** In Simulation Studio change the seed or import a workflow and require an intermediate review stage. Inspect the remaining unknowns. Use the optional live checks below for Graph, Rovo, MCP and protected Jira creation. The private video ends with five competing attempts against one approved request.
+
 ## Verified on the development site
 
 - [x] Provision the site, register FlowProof, build the Custom UI and install on Jira.
 - [x] Open Time Travel in Jira and launch FlowProof Investigator. Rovo invoked Investigate payment workflow for seed 17, PAY-6 and returned 516 approval, 863 duplicate and 492 disclosure cases. These counts overlap.
 - [x] Prepare a fictional app-reported issue in project FPAY. Five attempts before approval were rejected. After the assigned reviewer completed FPAY-1, five attempts created FPAY-2 once with four suppressions. Verify via both history and independent Jira search.
 - [x] Publish source, lockfile and handoff on main.
+
+## Independent judge review
+
+- [x] Corrected pinned baselines across the release summary, replay, JSON export, Rovo and MCP. Added a deployment example, control counts, review guidance and first-divergence evidence. Local Chrome reproduced the quickstart at 1320, 832 and 390 pixels, including the seed 2 late-review counterexample. All 25 tests and 994 assertions passed. Both UI resources built.
+- [x] Independent agent review of the local revision moved from 8.48 to 9.02 out of 10. This internal estimate uses the five equal criteria. Impact evidence is synthetic. The private recording predates the new guided shortcut. The publication hold remains in place.
 
 ## Next release
 

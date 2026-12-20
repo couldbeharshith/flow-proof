@@ -72,12 +72,30 @@ export function gate(s: Settings, failed: number) {
     unresolved,
   };
 }
+export function impact(
+  base: ReturnType<typeof run>,
+  next: ReturnType<typeof run>,
+) {
+  const newCases = next.failures.filter((v, i) =>
+    introduced(base.failures[i], v),
+  ).length;
+  return {
+    newCases,
+    fixed: base.failures.filter((v, i) => v && !next.failures[i]).length,
+    remaining: next.failed - newCases,
+    tasks: [base.created, next.created],
+    exposures: [base.findings[2].count, next.findings[2].count],
+    validControls: next.controls,
+    validControlsHeld: next.heldControls,
+  };
+}
 export function report(s: Settings, point: Checkpoint) {
   const safe = snapshot({ ...s, point: undefined }),
     cases = generate(safe),
     c = cases[point.scenario - 1];
   const base = run(safe, point.baseline, cases),
     next = run(safe, point.mask, cases);
+  const stats = impact(base, next);
   const remaining = next.findings.map((f, i) => ({
     policy: labels(safe)[i],
     affected: f.count,
@@ -91,12 +109,28 @@ export function report(s: Settings, point: Checkpoint) {
     scope: "Modeled inputs only. Suite guards apply from the start.",
     before: base.failed,
     after: next.failed,
-    newCases: next.failures.filter((v, i) => introduced(base.failures[i], v))
-      .length,
+    newCases: stats.newCases,
+    impact: stats,
     remaining,
     baseline: replay(c, safe, point.baseline),
     candidate: replay(c, safe, point.mask, point.fork, point.baseline),
   };
+}
+export function firstDifference(a: Step[], b: Step[]) {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i],
+      y = b[i];
+    if (
+      !x ||
+      !y ||
+      x.title !== y.title ||
+      x.fail !== y.fail ||
+      x.actor !== y.actor ||
+      x.detail !== y.detail
+    )
+      return i + 1;
+  }
+  return null;
 }
 export function eventState(trace: Step[], pos: number) {
   const active = trace.slice(0, pos + 1);

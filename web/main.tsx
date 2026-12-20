@@ -1,5 +1,11 @@
 import { Trace } from "./Trace";
-import { gate, checkpoint, type Checkpoint } from "../src/decision";
+import {
+  firstDifference,
+  gate,
+  impact,
+  checkpoint,
+  type Checkpoint,
+} from "../src/decision";
 import { Vault } from "./Vault";
 import { Disclosure } from "./Disclosure";
 import { Race } from "./Race";
@@ -41,6 +47,7 @@ import {
   type Settings,
 } from "../src/model";
 import {
+  defaults,
   profiles,
   descriptor,
   labels,
@@ -95,7 +102,7 @@ function App() {
         settings: snapshot(settings),
         scenario: c.id,
         mask,
-        baseline: origin,
+        baseline,
         fork,
       });
       await rovo.open({
@@ -105,7 +112,7 @@ function App() {
         prompt:
           "Investigate FlowProof runId " +
           runId +
-          " with investigate-payment. Cite selected trace events. Explain the selected fork separately from the suite, which starts at event one. Compare original and proposed failure counts. Recommend the smallest guard set. Never apply changes.",
+          " with investigate-payment. Use selectedFirstDifference for the first change. If null, the traces match. Cite selected trace events. Explain the selected fork separately from the suite, which starts at event one. Compare original and proposed failure counts. Recommend the smallest guard set. Never apply changes.",
       });
       setChatError("");
     } catch {
@@ -140,29 +147,31 @@ function App() {
   const [sync, setSync] = useState("");
   const [chosen, choose] = useState<number>();
   const cases = useMemo(() => generate(settings), [settings]);
-  const before = useMemo(() => run(settings, 0, cases), [cases]);
-  const after = useMemo(() => run(settings, mask, cases), [cases, mask]);
-  const [origin, compareFrom] = useState(0);
-  const investigatorBase = useMemo(
-    () => (origin ? run(settings, origin, cases) : before),
-    [origin, cases],
+  const [baseline, pin] = useState(0);
+  const before = useMemo(
+    () => run(settings, baseline, cases),
+    [cases, baseline],
   );
-  const example = before.findings[finding].example;
+  const after = useMemo(() => run(settings, mask, cases), [cases, mask]);
+  const stats = impact(before, after);
+  const example =
+    before.findings[finding].example ?? after.findings[finding].example;
   const c = cases[chosen ?? -1] ?? example ?? cases[0];
   const [fork, branch] = useState(0);
-  const [baseline, pin] = useState(0);
-  const a = replay(c, settings, origin),
-    b = replay(c, settings, mask, fork, origin);
+  const a = replay(c, settings, baseline),
+    b = replay(c, settings, mask, fork, baseline);
   const timeline = a.length >= b.length ? a : b;
-  const diff = a.findIndex((step, i) => step.title !== b[i]?.title);
+  const diff = (firstDifference(a, b) ?? 0) - 1;
   const pos = Math.min(position, timeline.length - 1);
-  const count = before.findings.filter((f) => f.count).length;
+  const count = before.findings.filter(
+    (f, i) => f.count || after.findings[i].count,
+  ).length;
   const [focus, setFocus] = useState(false),
     [notice, notify] = useState("");
   const point: Checkpoint = {
     scenario: c.id,
     mask,
-    baseline: origin,
+    baseline,
     fork,
     event: pos,
   };
@@ -222,7 +231,6 @@ function App() {
       const v = safe.point;
       patch(v.mask);
       pin(v.baseline);
-      compareFrom(v.baseline);
       choose(v.scenario - 1);
       branch(v.fork);
       seek(v.event);
@@ -286,16 +294,27 @@ function App() {
     };
   }, [settings]);
   function open(i: number) {
-    compareFrom(0);
     branch(0);
     select(i);
     choose(undefined);
-    seek(Math.max(0, (before.findings[i].length || 1) - 1));
+    seek(
+      Math.max(
+        0,
+        (before.findings[i].count ? before : after).findings[i].length - 1,
+      ),
+    );
     play(false);
     go(2);
   }
+  function exampleRun(profile: "deploy" | "payment") {
+    simulate({ ...sample, ...defaults(profile) });
+    patch(7);
+    select(profile === "deploy" ? 0 : 1);
+    choose(profile === "deploy" ? 2 : 5);
+    seek(profile === "deploy" ? 1 : 4);
+    go(2);
+  }
   function simulate(s: Settings) {
-    compareFrom(0);
     pin(0);
     branch(0);
     set(s);
@@ -330,7 +349,7 @@ function App() {
           <button
             key={i}
             className={finding === i && page === 2 ? "picked" : ""}
-            disabled={!f.count}
+            disabled={!f.count && !after.findings[i].count}
             onClick={() => open(i)}
           >
             <Icon />
@@ -352,7 +371,7 @@ function App() {
       <span className="bad">{before.failed} failed</span>
       <ArrowRight />
       <span className={after.failed ? "bad" : "good"}>
-        {after.failed} failed with guards
+        {after.failed} failed in proposal
       </span>
     </div>
   );
@@ -388,10 +407,36 @@ function App() {
             </small>
             <h1>{tabs[page]}</h1>
           </div>
-          <button className="primary" onClick={() => simulate({ ...settings })}>
-            <Play />
-            Run {settings.count.toLocaleString()} scenarios
-          </button>
+          <div className="runActions">
+            {page === 2 &&
+              !settings.plan &&
+              (settings.profile === "payment" ? (
+                <button
+                  className="outline"
+                  onClick={() => exampleRun("deploy")}
+                >
+                  Explore deployment example
+                </button>
+              ) : (
+                <button
+                  className="outline"
+                  onClick={() => exampleRun("payment")}
+                >
+                  Explore payment example
+                </button>
+              ))}
+            <button
+              className="primary"
+              onClick={() => {
+                set({ ...settings });
+                go(0);
+                play(false);
+              }}
+            >
+              <Play />
+              Run {settings.count.toLocaleString()} scenarios
+            </button>
+          </div>
         </div>
         {settings.plan && (
           <details className="coverage">
@@ -417,7 +462,7 @@ function App() {
               {controls}
               <button
                 className="outline"
-                disabled={pos === fork}
+                disabled={pos === fork || pos >= a.length}
                 onClick={() => {
                   play(false);
                   branch(pos);
@@ -440,6 +485,23 @@ function App() {
               </button>
             </aside>
             <section className="viewer">
+              {settings.profile === "deploy" &&
+                !settings.plan &&
+                a[1]?.actor === profile.author &&
+                !baseline &&
+                a[1]?.fail === 0 && (
+                  <div className="caseGuide">
+                    <b>Can the author approve this deployment?</b>
+                    <span>
+                      {b[1]?.title === "Held for review"
+                        ? "Event 2 stops the release. Minimize the failure, then compare the suite."
+                        : "Event 2 allows self-approval. Require independent approval from the start."}
+                    </span>
+                    <button onClick={() => go(0)}>
+                      Review suite results <ArrowRight />
+                    </button>
+                  </div>
+                )}
               <div className="bar">
                 <div>
                   <h2>
@@ -458,7 +520,6 @@ function App() {
                   value={chosen ?? -1}
                   onChange={(e) => {
                     branch(0);
-                    if (+e.target.value < 0) compareFrom(0);
                     choose(+e.target.value < 0 ? undefined : +e.target.value);
                     seek(0);
                     play(false);
@@ -475,7 +536,7 @@ function App() {
                 </select>
               </div>
               <Trace
-                key={[c.id, mask, origin, fork].join("-")}
+                key={[c.id, mask, baseline, fork].join("-")}
                 a={a}
                 b={b}
                 s={settings}
@@ -505,7 +566,7 @@ function App() {
                         {lane ? <GitBranch /> : <History />}
                         {lane
                           ? "Candidate"
-                          : origin
+                          : baseline
                             ? "Pinned baseline"
                             : "Original"}
                         <span
@@ -722,6 +783,13 @@ function App() {
                 )}
               </div>
               <h2>Guard impact</h2>
+              <small>
+                {baseline
+                  ? "Pinned baseline · " +
+                    guards.filter((_, i) => baseline & (1 << i)).join(" + ")
+                  : "Baseline · No guards"}{" "}
+                · Seed {settings.seed}
+              </small>
               {summary}
               <div className="impact">
                 <span>
@@ -735,18 +803,27 @@ function App() {
                 </span>
               </div>
               <small>
-                {before.created.toLocaleString()} →{" "}
-                {after.created.toLocaleString()} simulated tasks. A held request
-                stops before task creation.
+                Simulated tasks {stats.tasks.join(" → ")} · Exposed copies{" "}
+                {stats.exposures.join(" → ")}. Holds stop processing.
               </small>
               {findings}
               <p>
-                {
-                  before.failures.filter((v, i) => v && !after.failures[i])
-                    .length
-                }{" "}
-                fixed · {after.failed} remaining ·{" "}
-                {cases.length - before.failed} initially clear
+                {stats.fixed} fixed · {stats.newCases} new · {stats.remaining}{" "}
+                remaining
+              </p>
+              <p className="validChecks">
+                {stats.validControls ? (
+                  <>
+                    <b>
+                      {stats.validControlsHeld} of {stats.validControls} valid
+                      controls held
+                    </b>{" "}
+                    · Independent review on time, one delivery, internal
+                    audience.
+                  </>
+                ) : (
+                  "No valid controls sampled. Increase scenario count or check review routes."
+                )}
               </p>
               {controls}
             </section>
@@ -755,13 +832,17 @@ function App() {
           <Comparison
             key={JSON.stringify(settings)}
             baseline={baseline}
-            pin={pin}
+            pin={(value) => {
+              pin(value);
+              branch(0);
+              play(false);
+              seek(0);
+            }}
             settings={settings}
             cases={cases}
             mask={mask}
             failures={after.failures}
             replay={(index, flags) => {
-              compareFrom(baseline);
               choose(index);
               branch(0);
               play(false);
@@ -1039,8 +1120,8 @@ function App() {
               )}
               <h3>Guard comparison</h3>
               <p>
-                {investigatorBase.failed} failures in the baseline ·{" "}
-                {after.failed} with the selected guards.
+                {before.failed} failures in the baseline · {after.failed} with
+                the selected guards.
               </p>
               {controls}
               <button

@@ -170,6 +170,43 @@ test("Rovo tool respects a redacted snapshot and rejects expired IDs", async () 
   data.clear();
   await expect(investigate({ runId })).rejects.toThrow("expired");
 });
+test("pinned release evidence agrees across Rovo, MCP and exports", async () => {
+  const { sample } = await import("../src/model");
+  const { report } = await import("../src/decision");
+  const { comparePolicies } = await import("../src/tools");
+  const point = { baseline: 3, mask: 1, scenario: 6, event: 4, fork: 0 };
+  const runId = await call("shareRun", { settings: sample, ...point });
+  const result = await investigate({ runId });
+  const stats = report(sample, point).impact;
+  expect(stats).toEqual({
+    newCases: 413,
+    remaining: 31,
+    fixed: 0,
+    tasks: [484, 1786],
+    exposures: [243, 243],
+    validControls: 24,
+    validControlsHeld: 0,
+  });
+  expect(result.impact).toEqual(stats);
+  expect(comparePolicies({ baseline: 3, proposal: 1 }).impact).toEqual(stats);
+});
+test("Rovo distinguishes the activation point from the changed side effect", async () => {
+  const { sample } = await import("../src/model");
+  const runId = await call("shareRun", {
+    settings: sample,
+    mask: 7,
+    scenario: 6,
+    fork: 1,
+  });
+  const result = await investigate({ runId });
+  expect(result.selectedForkEvent).toBe(2);
+  expect(result.selectedFirstDifference).toBe(5);
+  expect(result.selectedChange).toEqual({
+    event: 5,
+    before: "Ticket created",
+    after: "Duplicate suppressed",
+  });
+});
 test("late forks cannot erase earlier duplicate side effects", async () => {
   const { sample } = await import("../src/model");
   const runId = await call("shareRun", {
@@ -181,5 +218,7 @@ test("late forks cannot erase earlier duplicate side effects", async () => {
   const r = await investigate({ runId });
   expect(r.proposedFailures).toBe(0);
   expect(r.selectedForkEvent).toBe(6);
+  expect(r.selectedFirstDifference).toBeNull();
+  expect(r.selectedChange).toBeNull();
   expect(r.selectedProposalStillFails).toBe(true);
 });

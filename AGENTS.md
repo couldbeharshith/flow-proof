@@ -77,7 +77,7 @@ Use Node 24 with Bun. Run `bun run dev` for the local Custom UI and `bun run bui
 
 ## Implementation map and invariants
 
-Comparison tracks any new violation bit even when a different violation existed. Use introduced() across clients. Pinned guard settings apply before the fork and on the baseline lane. Changing suite inputs resets the comparison.
+Comparison tracks any new violation bit even when a different violation existed. Use introduced() across clients. Pinned guard settings apply before the fork and on the baseline lane. Changing suite inputs resets the comparison. A rerun of the same settings preserves it. Overview, Time Travel, exports, Rovo and MCP must agree before any comparison row is opened. Derive impact with impact() and one-based divergence with firstDifference(). Never substitute the fork for the first changed event. Count controls from independently reviewed, on-time, single-delivery internal cases on reviewed routes. Check TODO.md for the three-minute challenge.
 
 - `src/race.ts` counts legal read-before-write schedules for up to five concurrent handlers. This is a separate non-atomic receipt model. Never interpret counts as failure probability. The larger burst control still simulates up to 100 deliveries. Imported paths use bounded traversal and Studio can isolate each enabled rule. Preserve unverified coverage for conditions and validators.
 

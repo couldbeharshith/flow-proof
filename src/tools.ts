@@ -9,7 +9,7 @@ import {
   introduced,
 } from "./model";
 import { defaults, labels } from "./profiles";
-import { minimize } from "./decision";
+import { firstDifference, impact, minimize } from "./decision";
 import { compareSchedules } from "./race";
 import { preview } from "./context";
 type Inputs = Partial<
@@ -59,6 +59,7 @@ export function comparePolicies(i: Inputs) {
     seed: s.seed,
     original: names(a),
     proposed: names(b),
+    impact: impact(old, next),
     before: old.failed,
     after: next.failed,
     fixed: old.failures.filter((v, j) => v && !next.failures[j]).length,
@@ -75,7 +76,6 @@ export function replayFailure(i: Inputs) {
     fork = bound(i.fork ?? 1, 1, original.length);
   const proposed = replay(c, s, bound(i.proposal ?? 7, 0, 7), fork - 1, base);
   const violation = original.find((x) => x.fail !== undefined)?.fail;
-  const index = original.findIndex((v, j) => v.title !== proposed[j]?.title);
   return {
     source,
     profile: s.profile,
@@ -84,7 +84,7 @@ export function replayFailure(i: Inputs) {
     fork,
     minimumWitness:
       violation === undefined ? undefined : minimize(s, c, base, violation),
-    firstDifference: index < 0 ? null : index + 1,
+    firstDifference: firstDifference(original, proposed),
     original,
     proposed,
   };

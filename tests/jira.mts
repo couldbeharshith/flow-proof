@@ -110,6 +110,27 @@ async function checkJira() {
     }
     throw Error("Jira did not finish loading Simulation Studio");
   }
+  await click("Explore deployment example");
+  await frame.getByText("Can the author approve this deployment?").waitFor();
+  await click("Review suite results");
+  await click("Time Travel");
+  await click("Explore payment example");
+  await click("Overview");
+  await frame.getByLabel("Redact before sharing").uncheck();
+  await click("Pin current guards");
+  await frame.getByLabel("Deduplicate by request").uncheck();
+  await click("Run 1,000 scenarios");
+  await frame.getByText(/0 fixed · 413 new · 31 remaining/).waitFor();
+  await frame.getByText("0 of 24 valid controls held").waitFor();
+  await click("Rovo Investigator");
+  await frame.getByText(/243 failures in the baseline · 444/).waitFor();
+  await click("Overview");
+  await click("Reset baseline");
+  await frame.getByLabel("Redact before sharing").check();
+  await frame.getByLabel("Deduplicate by request").check();
+  await click("Time Travel");
+  await click("Jump to event 5");
+  console.log("Deployment guide and pinned release evidence passed.");
   await frame.getByText(/RaceGuard · Explore/).click();
   await click("Finish A first");
   await frame.getByText("B skips").waitFor();

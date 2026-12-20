@@ -1,4 +1,5 @@
 import { chromium } from "playwright-core";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 const server = await createServer({
@@ -34,11 +35,53 @@ try {
     await click("Overlap reads");
     await page.getByText("B creates").waitFor();
     await page.getByText(/RaceGuard · Explore/).click();
+    await click("Explore deployment example");
+    await page.getByText("Can the author approve this deployment?").waitFor();
+    await page.getByText(/First divergence at event 2/).waitFor();
+    await check();
+    await click("Review suite results");
+    await click("Simulation Studio");
+    await page.getByLabel("Replay seed").fill("2");
+    await click("Generate and run");
+    await click("Time Travel");
+    await page.getByLabel("Replay scenario").selectOption("2");
+    await page.getByText("Review arrives after processing").first().waitFor();
+    assert.equal(await page.locator(".caseGuide").count(), 0);
+    await click("Explore payment example");
     await click("Restart");
     await click("Next");
     await click("Fork at event 2");
     await click("Overview");
     await check();
+    await page.getByLabel("Redact before sharing").uncheck();
+    await click("Pin current guards");
+    await page.getByLabel("Deduplicate by request").uncheck();
+    await click("Run 1,000 scenarios");
+    await page.getByText(/0 fixed · 413 new · 31 remaining/).waitFor();
+    await page.getByText("0 of 24 valid controls held").waitFor();
+    await click("Rovo Investigator");
+    await page.getByText(/243 failures in the baseline · 444/).waitFor();
+    await click("Time Travel");
+    const exported = page.waitForEvent("download");
+    await click("Export evidence");
+    const evidence = JSON.parse(
+      await readFile(await (await exported).path(), "utf8"),
+    );
+    assert.deepEqual(
+      [
+        evidence.point.baseline,
+        evidence.point.mask,
+        evidence.before,
+        evidence.after,
+        evidence.newCases,
+      ],
+      [3, 1, 243, 444, 413],
+    );
+    assert.deepEqual(evidence.impact.tasks, [484, 1786]);
+    await click("Overview");
+    await click("Reset baseline");
+    await page.getByLabel("Redact before sharing").check();
+    await page.getByLabel("Deduplicate by request").check();
     await click("Pin current guards");
     await page.getByLabel("Deduplicate by request").uncheck();
     await page.getByRole("button", { name: /^New [1-9]/ }).click();

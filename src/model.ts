@@ -195,6 +195,8 @@ export function run(s: Settings, mask: number, cases = generate(s)) {
     length: Infinity,
     isolated: false,
   }));
+  let controls = 0,
+    heldControls = 0;
   let failed = 0,
     held = 0,
     created = 0,
@@ -206,6 +208,18 @@ export function run(s: Settings, mask: number, cases = generate(s)) {
   };
   const failures = cases.map((c) => {
     const steps = replay(c, evaluated, mask);
+    const route = s.plan?.paths[(c.id - 1) % s.plan.paths.length];
+    if (
+      c.actor === (s.reviewer ?? descriptor(s).reviewer) &&
+      !c.late &&
+      !c.external &&
+      c.deliveries === 1 &&
+      (!route || route.reviewed)
+    ) {
+      controls++;
+      if (steps.some((step) => step.title === "Held for review"))
+        heldControls++;
+    }
     for (const step of steps) {
       if (step.title === "Held for review") held++;
       if (step.title === "Ticket created") created++;
@@ -236,7 +250,17 @@ export function run(s: Settings, mask: number, cases = generate(s)) {
     if (flags) failed++;
     return flags;
   });
-  return { failed, findings, failures, held, created, suppressed, redacted };
+  return {
+    failed,
+    findings,
+    failures,
+    held,
+    created,
+    suppressed,
+    redacted,
+    controls,
+    heldControls,
+  };
 }
 export const guardOptions = [0, 1, 2, 4, 3, 5, 6, 7];
 export function minimumGuards(settings: Settings, cases = generate(settings)) {

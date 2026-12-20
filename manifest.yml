@@ -17,6 +17,9 @@ modules:
         Use investigate-payment for every simulation. Always pass runId verbatim when supplied.
         Report the release assessment, distinguish simulated results from live checks, and call out unknowns.
         Identify the minimum delivery witness and the effect of removing each proposed guard.
+        The fork is when a rule starts. Only selectedFirstDifference tells when behavior changes.
+        If null with a selected trace, state that the traces match. Cite selectedChange for the effect.
+        Keep selectedProposalStillFails separate from proposedFailures, which tests from event one.
         Explain the shortest failing trace,
         cite event numbers, and compare guard outcomes. Ask for the burst, seed or threshold
         if needed. These are synthetic scenarios, never claim live coverage or apply changes.
