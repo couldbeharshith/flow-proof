@@ -424,9 +424,10 @@ async function protect(key: string, history = false, review = false) {
         found.length === 1 &&
         found[0].fields.summary === "Follow up on " + issue.key
       ) {
-        const recovered = { state: "Reconciled", key: found[0].key };
-        await kvs.set(id, recovered);
-        attempts.unshift(recovered);
+        attempts.unshift({
+          state: "Unverified match · check provenance in Jira. Lock retained",
+          key: found[0].key,
+        });
       } else
         attempts.unshift({
           state: "Unresolved · verify in Jira before retrying",
@@ -486,7 +487,7 @@ async function protect(key: string, history = false, review = false) {
   }
   if (
     changes.values
-      .slice(changes.values.indexOf(approval) + 1)
+      .slice(changes.values.indexOf(approval))
       .some((event: any) =>
         event.items.some((item: any) =>
           ["reporter", "assignee", "description", "summary", "labels"].includes(
@@ -497,7 +498,7 @@ async function protect(key: string, history = false, review = false) {
   ) {
     return log({
       state:
-        "Blocked · Request changed since approval. Reopen for a new review.",
+        "Blocked · Request changed during or after completion. Reopen for a new review.",
     });
   }
   const assessment = assess(
@@ -514,6 +515,13 @@ async function protect(key: string, history = false, review = false) {
     (t: any) => !t.subtask && t.name === "Task",
   );
   if (!type) throw Error("A Task issue type is required.");
+  const access = await json(
+    await jira.requestJira(
+      route`/rest/api/3/mypermissions?projectId=${f.project.id}&permissions=CREATE_ISSUES`,
+    ),
+  );
+  if (!access.permissions?.CREATE_ISSUES?.havePermission)
+    return log({ state: "Blocked · Create issues permission required" });
   try {
     await kvs.set(id, { state: "Pending" }, { keyPolicy: "FAIL_IF_EXISTS" });
   } catch (error) {
@@ -541,15 +549,15 @@ async function protect(key: string, history = false, review = false) {
     receipt = response.ok
       ? { state: "Created", key: (await response.json()).key }
       : {
-          state:
-            response.status >= 500
-              ? "Uncertain"
-              : "Failed · " + response.status,
+          state: [400, 403, 429].includes(response.status)
+            ? "Failed · " + response.status
+            : "Uncertain",
         };
   } catch {
     receipt = { state: "Uncertain" };
   }
-  await kvs.set(id, receipt);
+  if (receipt.state.startsWith("Failed · ")) await kvs.delete(id);
+  else await kvs.set(id, receipt);
   return log(receipt);
 }
 resolver.define("history", ({ payload }) => protect(payload.key, true));

@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { invoke } from "./main";
-export function Vault({ issue: key }: { issue: string }) {
+export function Vault({
+  issue: key,
+  refresh,
+}: {
+  issue: string;
+  refresh: () => void;
+}) {
   const [result, show] = useState<string[]>([]),
     [terms, edit] = useState(""),
     [busy, wait] = useState(false);
@@ -13,6 +19,7 @@ export function Vault({ issue: key }: { issue: string }) {
         { key, ...(save ? { terms } : {}) },
       );
       show(response.paths);
+      if (save) refresh();
       if (response.policy !== undefined) edit(response.policy);
     } catch (e) {
       show([String(e).replace(/^.*invoking the function - /, "")]);

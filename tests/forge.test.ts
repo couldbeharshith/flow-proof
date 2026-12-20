@@ -2,6 +2,9 @@ import { test, expect, mock, beforeEach } from "bun:test";
 const data = new Map<string, any>();
 const handlers = new Map<string, Function>();
 const store = {
+  async delete(key: string) {
+    data.delete(key);
+  },
   async set(key: string, value: unknown, options?: { keyPolicy: string }) {
     if (options?.keyPolicy === "FAIL_IF_EXISTS" && data.has(key))
       throw Error("Conflict");
@@ -43,7 +46,10 @@ mock.module("@forge/resolver", () => ({
 }));
 const call = (name: string, payload: object = { key: "FPAY-21" }) =>
   handlers.get(name)!({ payload, context: { accountId: "reviewer" } });
-let status = 200,
+let allowed = true,
+  rejectCode = 0,
+  coedit = false,
+  status = 200,
   created = 0,
   uncertain = false,
   changed = false,
@@ -63,14 +69,19 @@ const source = {
 async function requestJira(path: string, options?: { body: string }) {
   if (status !== 200) return new Response("", { status });
   if (path.includes("/mypermissions"))
-    return Response.json({ permissions: {} });
+    return Response.json({
+      permissions: { CREATE_ISSUES: { havePermission: allowed } },
+    });
   if (path.includes("/changelog"))
     return Response.json({
       isLast: true,
       values: [
         {
           author: { accountId: "reviewer" },
-          items: [{ fieldId: "status", to: "10" }],
+          items: [
+            { fieldId: "status", to: "10" },
+            ...(coedit ? [{ fieldId: "reporter" }] : []),
+          ],
         },
         ...(changed ? [{ items: [{ fieldId: "reporter" }] }] : []),
       ],
@@ -86,6 +97,7 @@ async function requestJira(path: string, options?: { body: string }) {
     });
   if (path.endsWith("/issue")) {
     created++;
+    if (rejectCode) return new Response("", { status: rejectCode });
     expect(JSON.parse(options!.body).fields.description).toBeUndefined();
     if (uncertain) throw Error("Lost response");
     return Response.json({ key: "FPAY-22" });
@@ -99,11 +111,27 @@ mock.module("@forge/api", () => ({
 const { processPayment } = await import("../src/index");
 beforeEach(() => {
   data.clear();
+  allowed = true;
+  rejectCode = 0;
+  coedit = false;
   created = 0;
   uncertain = false;
   changed = false;
   status = 200;
   matchCount = 1;
+});
+test("transition edits and missing permissions never reserve a write", async () => {
+  coedit = true;
+  expect((await call("protect")).state).toContain("changed");
+  coedit = false;
+  allowed = false;
+  expect((await call("protect")).state).toContain("permission");
+  expect(created).toBe(0);
+  allowed = true;
+  for (rejectCode of [400, 403, 429])
+    expect((await call("protect")).state).toContain("Failed");
+  rejectCode = 0;
+  expect((await call("protect")).state).toBe("Created");
 });
 test("permission denial and admin checks fail closed", async () => {
   status = 403;
@@ -133,7 +161,7 @@ test("ambiguous or missing reconciliation never unlocks an uncertain delivery", 
   }
   matchCount = 1;
   expect((await call("history"))[0].key).toBe("FPAY-22");
-  expect((await call("protect")).state).toContain("Reconciled");
+  expect((await call("protect")).state).toContain("Uncertain");
   expect(created).toBe(1);
 });
 

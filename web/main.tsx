@@ -72,9 +72,12 @@ function Evidence({ issue }: { issue: string }) {
 function App() {
   const [page, go] = useState(0),
     [key, set] = useState(""),
-    [issue, inspect] = useState("");
+    [issue, inspect] = useState(""),
+    [revision, refresh] = useState(0);
+  const reload = () => refresh((n) => n + 1);
   function open(id: string) {
     set(id);
+    reload();
     inspect(id);
     go(2);
     window.scrollTo(0, 0);
@@ -125,7 +128,7 @@ function App() {
             className="runActions"
             onSubmit={(e) => {
               e.preventDefault();
-              inspect(key);
+              open(key);
             }}
           >
             <label>
@@ -146,12 +149,12 @@ function App() {
           </form>
           {issue && (
             <>
-              <Evidence key={"review" + issue} issue={issue} />
+              <Evidence key={"review" + issue + ":" + revision} issue={issue} />
               <div className="columns" key={issue}>
-                <Live issue={issue} />
+                <Live key={revision} issue={issue} />
                 <section>
                   <h2>ContextVault</h2>
-                  <Vault issue={issue} />
+                  <Vault refresh={reload} issue={issue} />
                 </section>
               </div>
             </>
