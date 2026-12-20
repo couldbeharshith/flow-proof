@@ -88,3 +88,13 @@ test("portable checks recompute decisions from sanitized inputs and refuse malfo
   expect(() => importChecks(JSON.stringify(raw))).toThrow();
   expect(() => importChecks(bundle.replace("payment", "arbitrary"))).toThrow();
 });
+
+test("portable checks from a reopened comparison preserve their own reference", () => {
+  const checks = examples({
+    ...sample,
+    comparison: { baseline: 7, proposal: 5 },
+  });
+  expect(importChecks(exportChecks(checks)).map((r) => r.reference)).toEqual(
+    checks.map((r) => r.reference),
+  );
+});

@@ -112,7 +112,7 @@ export function exportChecks(rows: Regression[]) {
         r.expected,
         r.reference,
       );
-      const { plan, point, note, aliases, ...policy } = s;
+      const { plan, point, note, aliases, comparison, ...policy } = s;
       return {
         ...item,
         policy,

@@ -1,6 +1,6 @@
 # FlowProof privacy policy
 
-FlowProof for Jira Cloud helps teams examine workflow history and create protected follow-up tasks. Avoid entering secrets or payment credentials in Jira, policy terms or prompts.
+FlowProof for Jira Cloud helps teams test proposed changes, examine workflow history and create protected follow-up tasks. Avoid entering secrets or payment credentials in Jira, policy terms or prompts.
 
 ## What FlowProof processes
 
@@ -9,11 +9,14 @@ FlowProof for Jira Cloud helps teams examine workflow history and create protect
 - Work item checks can read identifiers, summary, description, links, labels, status history, permissions, reporter and assignee details including account identifiers and display names. Teamwork Graph helps identify dependencies. Disclosure tracing follows up to ten visible linked items across two hops.
 - Protected follow-ups are Jira records referencing the source key. Their visibility and retention follow Jira settings. Consider who has access to the destination before creating a task.
 
+- Test generation uses policy settings, selected routes and optional test text. Classification runs locally unless you explicitly ask for semantic review. That action sends up to 800 characters of the test description and the chosen audiences to Rovo. Use non-sensitive text only. The live issue description is never supplied to this action.
+- Test evidence and check downloads contain generated cases, policy parameters, guard choices, sensitivity decisions and numbered route shapes. They exclude original descriptions, aliases and Jira status names. Review these files before sharing.
+
 ## Storage and sharing
 
-FlowProof uses installation-scoped Atlassian Forge storage for project policy terms, operation identifiers, outcomes, issue references and attempt history. Attempts expire after 30 days. Policies and deduplication receipts have no automatic expiry. Receipts exclude raw Jira descriptions. Installations upgraded from previous versions may still contain account-linked test settings until removed. Current versions no longer use those settings.
+FlowProof uses installation-scoped Atlassian Forge storage for project policy terms, operation identifiers, outcomes, issue references and attempt history. Attempts expire after 30 days. Policies and deduplication receipts have no automatic expiry. Receipts exclude raw Jira descriptions. Test suites, replay positions and regression expectations are saved in Forge under your account ID, with no automatic expiry. They omit original test text, aliases and Jira names. Older installations may retain previous suites. Standalone development previews use browser storage.
 
-Asking Rovo about a replay sends the numbered path and requirements. Atlassian processes prompts and results. If an administrator enables external MCP access, a connected client can analyze supplied path data under its own privacy terms. Review client permissions before connecting. FlowProof has no separate developer-hosted backend or advertising service. Atlassian operates Jira, Forge, logging and Rovo.
+Asking Rovo about a historical replay sends the numbered path and requirements. Investigating generated tests or creating an MCP reference stores a sanitized snapshot in Forge for one hour. Treat the reference as private. An authorized client with the reference can reconstruct the generated tests. Atlassian processes prompts and results. If an administrator enables external MCP access, a connected client can analyze supplied path data under its own privacy terms. Review client permissions before connecting. FlowProof has no separate developer-hosted backend or advertising service. Atlassian operates Jira, Forge, logging and Rovo.
 
 ## Control and contact
 

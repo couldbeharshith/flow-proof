@@ -18,7 +18,9 @@ async function checkJira() {
   await page.goto(origin + "/jira/apps/" + id + "/" + environment, {
     waitUntil: "commit",
   });
-  console.log("Sign in to the FPAY site. Read-only checks.");
+  console.log(
+    "Sign in to the FPAY site. No Jira writes. Suite checks save personal regressions.",
+  );
   const f = page
     .frameLocator('iframe[src*="cdn.prod.atlassian-dev.net"]')
     .first();
@@ -111,6 +113,87 @@ async function checkJira() {
     .getByLabel("Required approval status")
     .selectOption({ label: "In Progress" });
   await f.getByText("Potential bypass", { exact: true }).first().waitFor();
+  if (process.argv.includes("--suite")) {
+    await f.getByLabel(/Only allow entry into Done/).check();
+    await f.getByText(/0 potential bypass paths/).waitFor();
+    await f.getByLabel(/Only allow entry into Done/).uncheck();
+    await f.getByLabel("Create a task", { exact: true }).check();
+    await f.getByLabel("Copy the description to another audience").check();
+    await click("Test these paths");
+    await f.getByLabel("Policy family").selectOption("payment");
+    await f
+      .getByLabel("Text to test for disclosure")
+      .fill("Supplier bank details");
+    await click("Run 1,000 tests");
+    await f.getByText("0 failed in proposal", { exact: true }).waitFor();
+    assert.equal(
+      await f.locator(".findings button:visible:enabled").count(),
+      3,
+    );
+    await f
+      .locator(".suiteBody p[role=status]")
+      .filter({ hasText: /All scenarios saved/ })
+      .waitFor();
+    await click("Add checks from this run");
+    await f.getByText("Checks saved to your Jira account.").waitFor();
+    const checks = await f.locator(".checkRow").count();
+    assert(checks > 0);
+    await click("Download checks");
+    await f.locator(".findings button:visible").nth(1).click();
+    await click("Minimize failure");
+    await f.locator(".reduction").waitFor();
+    await click("Restart");
+    await click("Next");
+    await click("Fork at event 2");
+    await click("Reset fork from event 2");
+    await click("Save case");
+    await f.getByText(/Case saved in Test Studio/).waitFor();
+    const capture = page.waitForEvent("download");
+    await click("Export evidence");
+    const file = readFileSync(await (await capture).path(), "utf8");
+    assert.doesNotMatch(
+      file,
+      /FPAY|Supplier bank details|Backlog|In Progress/i,
+    );
+    const report = JSON.parse(file);
+    assert(
+      report.after === 0 &&
+        report.before > 0 &&
+        report.decision === "Unverified",
+    );
+    await click("Security Center");
+    await f.getByText("payment instructions", { exact: true }).waitFor();
+    await click("Rovo Investigator");
+    await click("Find smallest fix");
+    await click("Apply to simulation and replay");
+    await click("Overview");
+    await click("Pin current guards");
+    await f
+      .locator(".columns:visible")
+      .getByLabel("Deduplicate by request", { exact: true })
+      .first()
+      .uncheck();
+    await f.getByRole("button", { name: /^New [1-9]/ }).waitFor();
+    await click("Test Studio");
+    await f
+      .getByLabel("Open shared evidence")
+      .setInputFiles({
+        name: "evidence.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(file),
+      });
+    await f.locator(".branchView").waitFor();
+    await click("Overview");
+    await page.reload({ waitUntil: "commit" });
+    await f
+      .locator(".savedRun")
+      .filter({ hasText: "#" + report.settings.seed })
+      .first()
+      .click();
+    await click("Overview");
+    await f.locator(".checkRow").first().waitFor();
+    assert.equal(await f.locator(".checkRow").count(), checks);
+  }
   console.log(
     "History, gate replay, file, completion evidence, Graph, disclosure and workflow checks passed.",
   );
