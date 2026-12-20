@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { backtest, journey } from "../src/backtest";
+import { compareStages, backtest, journey } from "../src/backtest";
 const stages = ["Open", "Review", "Done", "Released"].map((name, i) => ({
   id: String(i),
   name,
@@ -54,4 +54,25 @@ test("unknown, truncated, discontinuous and stale status histories cannot verify
   expect(
     backtest({ rows, stages }, "1").every((r) => r.outcome === "Unverified"),
   ).toBe(true);
+});
+test("the same sample distinguishes unavailable stages, gaps and both directions of change", () => {
+  const rows = [[0, 2], [1, 2], [0, 1, 2], [0, 2], []].map((path, i) => ({
+    key: "T-" + i,
+    path: path.map(String),
+    available: i === 3 ? ["0", "2"] : ["0", "1", "2"],
+  }));
+  expect(compareStages({ stages, rows }, "0", "1")).toEqual([
+    "New hold",
+    "Released",
+    "Visited both",
+    "Unavailable",
+    "Unverified",
+  ]);
+  expect(compareStages({ stages, rows }, "1", "0")).toEqual([
+    "Released",
+    "New hold",
+    "Visited both",
+    "Unavailable",
+    "Unverified",
+  ]);
 });

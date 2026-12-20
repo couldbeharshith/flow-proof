@@ -145,8 +145,9 @@ async function checkJira() {
   const sample = await frame.locator(".observedRoute button").allTextContents();
   assert(sample.length > 0 && sample.length <= 10);
   await frame
-    .getByLabel("Required stage in history")
+    .getByLabel("Compare with")
     .selectOption({ label: "Backlog" });
+  await frame.getByText(/New hold ·/).waitFor();
   assert.deepEqual(
     await frame.locator(".observedRoute button").allTextContents(),
     sample,

@@ -59,7 +59,7 @@ resolver.define("backtest", async ({ payload }) => {
           'project = "' +
           project +
           '" AND statusCategory = Done ORDER BY updated DESC, key DESC',
-        fields: ["status"],
+        fields: ["status", "issuetype"],
         maxResults: 10,
       }),
     }),
@@ -67,7 +67,7 @@ resolver.define("backtest", async ({ payload }) => {
   const issues: {
     id: string;
     key: string;
-    fields: { status: { id: string } };
+    fields: { status: { id: string }; issuetype?: { id: string } };
   }[] = result.issues;
   const rows = [];
   for (let i = 0; i < issues.length; i += 4) {
@@ -80,7 +80,19 @@ resolver.define("backtest", async ({ payload }) => {
                 route`/rest/api/3/issue/${issue.id}/changelog?maxResults=100`,
               ),
             );
-            return journey(issue.key, issue.fields.status.id, page, stages);
+            const type = types.find(
+              (t: { id: string }) => t.id === issue.fields.issuetype?.id,
+            );
+            if (!type)
+              return { key: issue.key, path: [], gap: "Unknown issue type" };
+            const available: string[] = type.statuses.map((s: Stage) => s.id);
+            const history = journey(
+              issue.key,
+              issue.fields.status.id,
+              page,
+              stages.filter((s) => available.includes(s.id)),
+            );
+            return { ...history, available };
           } catch {
             return { key: issue.key, path: [], gap: "History unavailable" };
           }

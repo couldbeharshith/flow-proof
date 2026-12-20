@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { backtest, type Sample } from "../src/backtest";
+import { backtest, compareStages, type Sample } from "../src/backtest";
 import { invoke } from "./main";
 
 export function Backtest() {
   const [project, edit] = useState(""),
     [sample, load] = useState<Sample>(),
     [stage, pick] = useState(""),
+    [other, compare] = useState(""),
+    [filter, filterBy] = useState(""),
     [busy, wait] = useState(false),
     [error, show] = useState("");
   async function fetchSample() {
@@ -13,6 +15,8 @@ export function Backtest() {
     show("");
     load(undefined);
     pick("");
+    compare("");
+    filterBy("");
     try {
       const data = await invoke<Sample>("backtest", { project });
       if (!data.rows.length)
@@ -31,6 +35,9 @@ export function Backtest() {
     }
   }
   const rows = sample && stage ? backtest(sample, stage) : [];
+  const changes =
+    sample && stage && other ? compareStages(sample, stage, other) : [];
+  const next = sample && other ? backtest(sample, other) : [];
   const count = (name: string) => rows.filter((r) => r.outcome === name).length;
   return (
     <section className="backtest">
@@ -52,6 +59,8 @@ export function Backtest() {
               load(undefined);
               show("");
               pick("");
+              compare("");
+              filterBy("");
             }}
           />
         </label>
@@ -66,19 +75,49 @@ export function Backtest() {
       {error && <p role="alert">{error}</p>}
       {sample && (
         <>
-          <label>
-            Required stage in history
-            <select value={stage} onChange={(e) => pick(e.target.value)}>
-              <option value="">Choose a status</option>
-              {sample.stages
-                .filter((s) => !s.done)
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <div className="gateChoice">
+            <label>
+              Required stage in history
+              <select
+                value={stage}
+                onChange={(e) => {
+                  pick(e.target.value);
+                  compare("");
+                  filterBy("");
+                }}
+              >
+                <option value="">Choose a status</option>
+                {sample.stages
+                  .filter((s) => !s.done)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {stage && (
+              <label>
+                Compare with
+                <select
+                  value={other}
+                  onChange={(e) => {
+                    compare(e.target.value);
+                    filterBy("");
+                  }}
+                >
+                  <option value="">No comparison</option>
+                  {sample.stages
+                    .filter((s) => !s.done && s.id !== stage)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+          </div>
           {stage && (
             <>
               <div
@@ -89,39 +128,91 @@ export function Backtest() {
                 <small>
                   {project} · {rows.length} visible Jira items · Read only
                 </small>
-                <h2>{count("Would hold")} would hold</h2>
-                {count("Stage visited")} visited the stage ·{" "}
-                {count("Unverified")} unverified
+                <h2>
+                  {count("Would hold")}
+                  {other &&
+                    " → " +
+                      next.filter((r) => r.outcome === "Would hold")
+                        .length}{" "}
+                  would hold
+                </h2>
+                {other ? (
+                  <div className="filters">
+                    {[
+                      "New hold",
+                      "Released",
+                      "Held by both",
+                      "Visited both",
+                      "Unavailable",
+                      "Unverified",
+                    ].map((name) => (
+                      <button
+                        key={name}
+                        disabled={!changes.some((change) => change === name)}
+                        aria-pressed={filter === name}
+                        onClick={() => filterBy(filter === name ? "" : name)}
+                      >
+                        {name} · {changes.filter((c) => c === name).length}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    {count("Stage visited")} visited the stage ·{" "}
+                    {count("Unavailable")} unavailable · {count("Unverified")}{" "}
+                    unverified
+                  </>
+                )}
               </div>
               <p>
-                Only the latest completion cycle counts. A visit cannot
-                establish who approved. Gaps and histories over 100 changes stay
+                Only the latest completion cycle counts. Unavailable stages do
+                not apply to the current issue type. A visit cannot establish
+                who approved. Gaps and histories over 100 changes stay
                 unverified.
               </p>
-              {rows.map((row) => (
-                <div key={row.key} className="observedRoute">
-                  <button
-                    onClick={async () => {
-                      const { router } = await import("@forge/bridge");
-                      await router.open("/browse/" + row.key);
-                    }}
-                  >
-                    {row.key}
-                  </button>
-                  <span>
-                    {row.gap ??
-                      row.path
-                        .slice(row.start)
-                        .map(
-                          (id) => sample.stages.find((s) => s.id === id)?.name,
-                        )
-                        .join(" → ")}
-                  </span>
-                  <b className={row.outcome === "Would hold" ? "bad" : ""}>
-                    {row.outcome}
-                  </b>
-                </div>
-              ))}
+              {rows.map(
+                (row, i) =>
+                  (!filter || changes[i] === filter) && (
+                    <div key={row.key} className="observedRoute">
+                      <button
+                        onClick={async () => {
+                          const { router } = await import("@forge/bridge");
+                          await router.open("/browse/" + row.key);
+                        }}
+                      >
+                        {row.key}
+                      </button>
+                      <span>
+                        {row.gap ??
+                          row.path
+                            .slice(row.start)
+                            .map(
+                              (id) =>
+                                sample.stages.find((s) => s.id === id)?.name,
+                            )
+                            .join(" → ")}
+                      </span>
+                      <b
+                        title={
+                          other
+                            ? row.outcome + " → " + next[i].outcome
+                            : row.outcome
+                        }
+                        className={
+                          (
+                            other
+                              ? changes[i] === "New hold"
+                              : row.outcome === "Would hold"
+                          )
+                            ? "bad"
+                            : ""
+                        }
+                      >
+                        {changes[i] ?? row.outcome}
+                      </b>
+                    </div>
+                  ),
+              )}
               <small>
                 Switch the stage to retest the same snapshot. No issue details
                 enter the simulation library or Rovo.

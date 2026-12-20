@@ -15,7 +15,7 @@ The canonical repository is [couldbeharshith/flow-proof](https://github.com/coul
 
 ## Review-stage backtest
 
-Simulation Studio reads up to ten recently updated Done issues via asUser for a single project. src/backtest.ts counts visits in the latest completion cycle only. Never infer authorization or approval from a visit. Missing histories, unknown status IDs, discontinuities or over 100 changes are unverified. Return only status paths, keys and generic gaps. Exclude this sample from KVS, exports and agent prompts. Recheck the history sample before creating more FPAY work because update order matters.
+Simulation Studio reads up to ten recently updated Done issues via asUser for a single project. src/backtest.ts counts visits in the latest completion cycle only. Never infer authorization or approval from a visit. Missing histories, unknown status IDs, discontinuities or over 100 changes are unverified. Return only status paths, stage availability, keys and generic gaps. Use current issue-type status membership to separate unavailable stages from skipped stages. Compare both gates on one in-memory sample. Unavailable or incomplete cases cannot establish a release or new hold. Exclude this sample from KVS, exports and agent prompts. Recheck the history sample before creating more FPAY work because update order matters.
 
 ## Independent release review
 

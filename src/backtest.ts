@@ -1,5 +1,10 @@
 export type Stage = { id: string; name: string; done: boolean };
-export type Journey = { key: string; path: string[]; gap?: string };
+export type Journey = {
+  key: string;
+  path: string[];
+  available?: string[];
+  gap?: string;
+};
 export type Sample = { stages: Stage[]; rows: Journey[] };
 type Change = { fieldId?: string; field?: string; from?: string; to?: string };
 type Page = {
@@ -63,9 +68,23 @@ export function backtest({ stages, rows }: Sample, required: string) {
       outcome:
         row.gap || prior < 0
           ? "Unverified"
-          : met
-            ? "Stage visited"
-            : "Would hold",
+          : row.available && !row.available.includes(required)
+            ? "Unavailable"
+            : met
+              ? "Stage visited"
+              : "Would hold",
     };
+  });
+}
+
+export function compareStages(sample: Sample, first: string, second: string) {
+  const before = backtest(sample, first),
+    after = backtest(sample, second);
+  return before.map(({ outcome: a }, i) => {
+    const b = after[i].outcome;
+    if (a === "Unverified" || b === "Unverified") return "Unverified";
+    if (a === "Unavailable" || b === "Unavailable") return "Unavailable";
+    if (a === b) return a === "Would hold" ? "Held by both" : "Visited both";
+    return b === "Would hold" ? "New hold" : "Released";
   });
 }

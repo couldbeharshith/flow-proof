@@ -13,7 +13,7 @@ A release engineer is changing how Jira approves deployments. Can an author ship
 
 ### Compare against observed work
 
-In Simulation Studio enter a project key under **Test a gate against Jira history**. Select **Read completed work**. Compare two proposed stages on the same ten or fewer visible Done items. Review the issue links and unverified cases. This tests one proposed visit requirement across the project. Jira status history cannot establish who had approval rights.
+In Simulation Studio enter a project key under **Test a gate against Jira history**. Select **Read completed work**. Use **Compare with** to check a second stage on the same ten or fewer visible Done items. Select **New hold** or **Released** to see which items changed. Unavailable means the selected stage is outside the current issue type. This comparison measures disruption, not the quality of a review. Review the issue links and unverified cases. This tests one proposed visit requirement across the project. Jira status history cannot establish who had approval rights.
 
 - [x] Development 2.19.0, staging and production 2.4.0 deployed. Staging FPAY returned ten fictional completed Jira issues. In Progress would hold nine, Backlog one and Selected for Development ten. FPAY-6 visited In Progress. All ten histories were continuous and complete. Reopening and incomplete history covered locally. 27 tests and 999 assertions passed plus three browser widths.
 - [x] Independent review of the 2.2.0 video with sampled frames scored 8.92 including the 2.3.0 app. The old video missed the final disclosure result and did not show the corrected release assessment.

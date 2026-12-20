@@ -1047,3 +1047,21 @@ span.pending {
   color: var(--purple);
   padding: 6px 0;
 }
+.gateChoice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.gateChoice label {
+  flex: 1 1 190px;
+  min-width: 0;
+}
+.backtest .filters {
+  gap: 6px;
+  margin-block: 8px;
+}
+.backtest .filters button {
+  font-size: 12px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+}
