@@ -2,6 +2,12 @@
 
 Update this file whenever work changes. Mark a box complete only after its acceptance check passes. Keep deployment, live validation and submission separate.
 
+## Current release · de6fe13
+
+- [x] Development 2.24.0, staging 2.9.0 and production 2.8.0 deployed. Production FPAY passed the live Jira smoke test including workflow import, history comparison, replay, dependency, disclosure and saved library reload. A separate production check downloaded four checks, reloaded, imported, removed deduplication and reproduced PAY-6 event 5. Restoring the guard recovered all four. The 2.4.0 production Rovo response for REL-26 correctly separated the event 1 fork from the event 3 divergence. MCP and live race evidence below come from earlier releases.
+- [x] The independent agent scored the code and private recording 9.54/10 using equal weights. Implementation 9.7, design 9.4, impact 9.4, innovation 9.6, presentation 9.6. Previous iterations reached 9.32, 9.46 and 9.48. The judge independently reran 32 tests and the browser checks, inspected code, sampled frames and read subtitles. Authenticated verification was performed separately. No customer savings or independent engineer adoption study is claimed.
+- [x] FlowProof-demo-Review.mp4 and matching SRT supersede previous private drafts. Verified 269.7 seconds, 1080p30, stereo 48 kHz, 45 nonoverlapping cues, complete decode, sampled frames and copy hashes. Production footage spans releases. The runner sequence predates Download checks and Load checks. The newest private video stays outside Git. Review the narration and mix by ear and confirm voice usage rights before any publication. No public video, Marketplace or Devpost submission authorized.
+
 ## Judge quickstart · Three minutes in Jira
 
 A release engineer is changing how Jira approves deployments. Can an author ship their own change? Can the team stop that path without holding legitimate requests? Start in Jira → Apps → FlowProof on an installed site. The fictional examples require no writes, external credentials or project setup.
