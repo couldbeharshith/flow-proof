@@ -14,10 +14,10 @@ export function replayFailure({ evidence }: { evidence: string }) {
       visitEvent: data.path.includes(stage)
         ? data.path.indexOf(stage) + 1
         : null,
-      outcome: outcomes[i],
+      outcome: outcomes[i] === "Completed" ? "Stage visited" : "Stage missing",
     })),
     changed: outcomes[0] !== outcomes[1],
     limit:
-      "A recorded status visit cannot establish approval. No Jira changes applied.",
+      "Outcomes describe visits only. A recorded status visit cannot establish approval. No Jira changes applied.",
   };
 }

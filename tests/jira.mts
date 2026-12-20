@@ -86,7 +86,7 @@ async function checkJira() {
   await click("Workflow paths");
   await click("Browse Jira workflows");
   await f
-    .getByLabel("Workflow name")
+    .locator("select").and(f.getByLabel("Workflow name"))
     .selectOption({ label: "Software Simplified Workflow for Project FPAY" });
   await click("Import workflow");
   await f

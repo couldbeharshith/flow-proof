@@ -88,3 +88,44 @@ export function compareStages(sample: Sample, first: string, second: string) {
     return b === "Stage missing" ? "Missing second" : "Missing first";
   });
 }
+export function completionEdges(sample: Sample, first: string, second: string) {
+  const rows = backtest(sample, second);
+  const done = new Set(sample.stages.filter((s) => s.done).map((s) => s.id));
+  const groups = new Map<
+    string,
+    {
+      ids: string[];
+      total: number;
+      missing: number;
+      index: number;
+      control?: number;
+    }
+  >();
+  compareStages(sample, first, second).forEach((change, i) => {
+    if (change === "Unavailable" || change === "Unverified") return;
+    const row = rows[i],
+      path = row.path.slice(row.start);
+    const end = path.findIndex((id) => done.has(id));
+    if (end < 1) return;
+    const ids = path.slice(end - 1, end + 1);
+    const key = JSON.stringify(ids);
+    if (!groups.has(key))
+      groups.set(key, { ids, total: 0, missing: 0, index: i });
+    const entry = groups.get(key)!;
+    entry.total++;
+    if (row.outcome === "Stage missing") {
+      if (
+        !entry.missing ||
+        end <
+          rows[entry.index].path
+            .slice(rows[entry.index].start)
+            .findIndex((id) => done.has(id))
+      )
+        entry.index = i;
+      entry.missing++;
+    } else entry.control ??= i;
+  });
+  return [...groups.values()]
+    .filter((e) => e.missing)
+    .sort((a, b) => b.missing - a.missing);
+}

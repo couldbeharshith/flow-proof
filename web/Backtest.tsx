@@ -1,7 +1,12 @@
 import { GateReplay } from "./GateReplay";
 import { gateCase, validateCase, type GateCase } from "../src/gates";
 import { useState, useEffect } from "react";
-import { backtest, compareStages, type Sample } from "../src/backtest";
+import {
+  backtest,
+  compareStages,
+  completionEdges,
+  type Sample,
+} from "../src/backtest";
 import { invoke } from "./main";
 
 export function Backtest({ inspect }: { inspect: (key: string) => void }) {
@@ -79,6 +84,10 @@ export function Backtest({ inspect }: { inspect: (key: string) => void }) {
   const changes =
     sample && stage && other ? compareStages(sample, stage, other) : [];
   const next = sample && other ? backtest(sample, other) : [];
+  const edges = sample && other ? completionEdges(sample, stage, other) : [];
+  const comparable = changes.filter(
+    (c) => c !== "Unavailable" && c !== "Unverified",
+  ).length;
   const count = (name: string) => rows.filter((r) => r.outcome === name).length;
   return (
     <>
@@ -204,12 +213,18 @@ export function Backtest({ inspect }: { inspect: (key: string) => void }) {
                     {project} · {rows.length} visible Jira items · Read only
                   </small>
                   <h2>
-                    {count("Stage missing")}
+                    {other
+                      ? changes.filter(
+                          (c) => c === "Missing first" || c === "Missing both",
+                        ).length
+                      : count("Stage missing")}
                     {other &&
                       " → " +
-                        next.filter((r) => r.outcome === "Stage missing")
-                          .length}{" "}
+                        changes.filter(
+                          (c) => c === "Missing second" || c === "Missing both",
+                        ).length}{" "}
                     missing the stage
+                    {other && " · " + comparable + " comparable"}
                   </h2>
                   {other ? (
                     <div className="filters">
@@ -245,6 +260,56 @@ export function Backtest({ inspect }: { inspect: (key: string) => void }) {
                   who approved. Gaps and histories over 100 changes stay
                   unverified.
                 </p>
+                {edges.length > 0 && (
+                  <section className="edges">
+                    <h3>Where to check first</h3>
+                    <p>
+                      Transitions into Done ranked by missing visits to{" "}
+                      {sample.stages.find((s) => s.id === other)?.name}. Check
+                      the transition rules before changing a route used by
+                      reviewed work.
+                    </p>
+                    {edges.map((edge) => (
+                      <div className="edge" key={JSON.stringify(edge.ids)}>
+                        <b>
+                          {edge.ids
+                            .map(
+                              (id) =>
+                                sample.stages.find((s) => s.id === id)?.name,
+                            )
+                            .join(" → ")}
+                        </b>
+                        <div>
+                          <meter
+                            aria-label="Missing stage"
+                            min={0}
+                            max={edge.total}
+                            value={edge.missing}
+                          />{" "}
+                          {edge.missing} of {edge.total} missing
+                        </div>
+                        <button
+                          onClick={() =>
+                            view(gateCase(sample, edge.index, stage, other))
+                          }
+                        >
+                          Replay {sample.rows[edge.index].key}
+                        </button>
+                        {edge.control !== undefined && (
+                          <button
+                            onClick={() =>
+                              view(
+                                gateCase(sample, edge.control!, stage, other),
+                              )
+                            }
+                          >
+                            Compare visited path
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </section>
+                )}
                 {rows.map(
                   (row, i) =>
                     (!filter || changes[i] === filter) && (

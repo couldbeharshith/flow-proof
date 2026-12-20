@@ -1285,3 +1285,27 @@ form.runActions button {
 .attempt {
   padding: 12px 0;
 }
+.edges {
+  margin: 16px 0;
+  padding: 18px;
+  background: #f5f6fc;
+  border: none;
+  box-shadow: none;
+}
+.edge {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+.edge b {
+  margin-right: auto;
+}
+.edge meter {
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.edge meter::-webkit-meter-optimum-value {
+  background: #ce5533;
+}

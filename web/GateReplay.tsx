@@ -103,7 +103,7 @@ export function GateReplay({
               agentName: "FlowProof Investigator",
               agentKey: "investigator",
               prompt:
-                "Use replay-failure with this evidence. Explain the difference between the two requirements, citing numbered stages and events. What should I verify before changing the workflow? " +
+                "Use replay-failure with this evidence. In under 65 words cite the recorded events, identify the missing stage, and explain why I should check the completion author. Do not suggest edits or infer approvals. " +
                 JSON.stringify(data),
             });
             show("");

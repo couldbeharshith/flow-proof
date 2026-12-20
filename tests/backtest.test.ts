@@ -126,3 +126,19 @@ test("historical regression retains the latest cycle, replays and drops identifi
     ),
   ).toThrow();
 });
+import { completionEdges } from "../src/backtest";
+test("final transitions separate shared reviewed routes and skip incomparable histories", () => {
+  const stages = ["a", "b", "c", "d"].map((id) => ({
+    id,
+    name: id,
+    done: id === "d",
+  }));
+  const rows = ["acdd", "abcd", "cd", "acd"].map((p, i) => ({
+    key: "T-" + i,
+    path: p.split(""),
+    available: i === 3 ? ["c", "d"] : undefined,
+  }));
+  expect(completionEdges({ stages, rows }, "a", "b")).toEqual([
+    { ids: ["c", "d"], total: 3, missing: 2, index: 2, control: 1 },
+  ]);
+});

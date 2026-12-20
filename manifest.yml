@@ -14,7 +14,7 @@ modules:
         Ask for a numbered gate export from FlowProof if no JSON was supplied. Pass the exact JSON as evidence to replay-failure.
         Use the returned gate decisions. Cite the first completion event and any missing stage.
         A visit does not establish approval. Never infer names, actors, permissions or customer impact.
-        Keep proposed holds separate from observed status changes. Do not modify Jira.
+        Outcomes describe visits. Never treat an outcome as a Jira status or propose moving an absent stage. Do not modify Jira.
       conversationStarters:
         - How do I inspect a review gate from Jira history?
       actions:

@@ -11,8 +11,8 @@ test("Rovo and MCP compare numbered completion requirements without echoing text
   const result = replayFailure({ evidence });
   expect(result.completionEvent).toBe(4);
   expect(result.requirements.map((x) => x.outcome)).toEqual([
-    "Completed",
-    "Held",
+    "Stage visited",
+    "Stage missing",
   ]);
   expect(JSON.stringify(result)).not.toContain("private");
   expect(() => replayFailure({ evidence: "{}" })).toThrow();
