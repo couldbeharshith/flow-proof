@@ -1,4 +1,4 @@
-import { firstDifference } from "./decision";
+import { firstDifference, gate } from "./decision";
 import { snapshot } from "./evidence";
 import { generate, replay, type Settings, type Step } from "./model";
 export const expectations = [
@@ -50,7 +50,7 @@ export function evaluateCase(
   { settings, id, reference, expected }: Regression,
   mask: number,
 ) {
-  const c = generate({ ...settings, count: id })[id - 1];
+  const c = generate(settings)[id - 1];
   const a = replay(c, settings, reference),
     b = replay(c, settings, mask);
   const before = satisfies(a, expected),
@@ -60,15 +60,16 @@ export function evaluateCase(
     before,
     after,
     event,
-    status: settings.plan
-      ? "Unverified"
-      : before
-        ? after
+    status: !after
+      ? before
+        ? "Regressed"
+        : "Failing"
+      : gate(settings, 0).unresolved.length
+        ? "Unverified"
+        : before
           ? "Preserved"
-          : "Regressed"
-        : after
-          ? "Fixed"
-          : "Failing",
+          : "Fixed",
+    unresolved: gate(settings, 0).unresolved,
   };
 }
 export function examples(settings: Settings) {

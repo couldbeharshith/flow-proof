@@ -136,7 +136,7 @@ export function Testing({
   }
   const [page, go] = useState(initial.point ? 2 : 0),
     [settings, set] = useState<Settings>({ ...initial, point: undefined }),
-    [draft, edit] = useState(initial);
+    [draft, edit] = useState<Settings>({ ...initial, point: undefined });
   const profile = descriptor(settings),
     titles = labels(settings);
   const causes =
@@ -403,6 +403,7 @@ export function Testing({
     go(2);
   }
   function simulate(s: Settings) {
+    notify("");
     pin(s.comparison?.baseline ?? 0);
     patch(s.comparison?.proposal ?? 7);
     branch(0);
@@ -1007,10 +1008,6 @@ export function Testing({
                       limit: p.limit,
                       reviewer: p.reviewer,
                       audience: p.team,
-                      note: p.note,
-                      aliases: p.aliases,
-                      sensitivity: undefined,
-                      contentChecked: undefined,
                     });
                   }}
                 >

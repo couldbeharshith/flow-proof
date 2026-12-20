@@ -110,6 +110,20 @@ export function Regressions({
           />
         </label>
       </div>
+      {items.length > 0 && (
+        <details>
+          <summary>Run checks in CI</summary>
+          <p>
+            Download the checks and run this command in a FlowProof checkout
+            with Bun. The guard mask follows the current proposal.
+          </p>
+          <code>bun run check:workflow flowproof-checks.json {mask}</code>
+          <p>
+            Exit 1 flags failures. Exit 2 means coverage is incomplete or the
+            file is invalid. Exit 0 covers modeled checks only.
+          </p>
+        </details>
+      )}
       {message && <small role="status">{message}</small>}
       {items.length > 0 && (
         <>

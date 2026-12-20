@@ -11,7 +11,7 @@ export const profiles = {
     opened: "Request opened",
     released: "Payment approved",
     ticket: "Processing ticket",
-    secret: "Pricing disclosure",
+    secret: "Restricted disclosure",
     note: "",
     aliases: "",
   },

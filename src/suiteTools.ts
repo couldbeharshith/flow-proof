@@ -39,8 +39,8 @@ export function generateTests(i: Inputs, shared?: Settings) {
     ...settings(i, shared),
     count: Math.min(shared?.count ?? 20, bound(i.count ?? 6, 1, 20)),
   };
-  const cases = generate(s),
-    flags = run(s, 0, cases).failures;
+  const cases = generate(shared ?? s).slice(0, s.count),
+    flags = run(s, bound(i.baseline ?? 0, 0, 7), cases).failures;
   return {
     source: s.plan ? "Imported workflow tests" : source,
     coverage: gate(s, 0).unresolved,
@@ -77,7 +77,7 @@ export function comparePolicies(i: Inputs, shared?: Settings) {
 }
 export function replayFailure(i: Inputs, shared?: Settings) {
   const id = bound(i.scenario ?? 1, 1, shared?.count ?? 2000),
-    s = { ...settings(i, shared), count: id },
+    s = shared ?? { ...settings(i), count: id },
     c = generate(s)[id - 1];
   const base = bound(i.baseline ?? 0, 0, 7),
     original = replay(c, s, base),

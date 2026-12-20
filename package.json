@@ -2,6 +2,7 @@
   "name": "flowproof",
   "private": true,
   "scripts": {
+    "check:workflow": "bun scripts/check-workflow.ts",
     "build": "tsc --noEmit && vite build web --base ./ && vite build automation --base ./",
     "test:ui": "node tests/ui.mts",
     "dev": "vite web"

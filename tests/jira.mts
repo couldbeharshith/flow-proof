@@ -175,13 +175,11 @@ async function checkJira() {
       .uncheck();
     await f.getByRole("button", { name: /^New [1-9]/ }).waitFor();
     await click("Test Studio");
-    await f
-      .getByLabel("Open shared evidence")
-      .setInputFiles({
-        name: "evidence.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(file),
-      });
+    await f.getByLabel("Open shared evidence").setInputFiles({
+      name: "evidence.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(file),
+    });
     await f.locator(".branchView").waitFor();
     await click("Overview");
     await page.reload({ waitUntil: "commit" });

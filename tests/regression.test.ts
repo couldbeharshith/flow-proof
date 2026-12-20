@@ -98,3 +98,32 @@ test("portable checks from a reopened comparison preserve their own reference", 
     checks.map((r) => r.reference),
   );
 });
+
+import { generate, replay } from "../src/model";
+import { generateTests, replayFailure } from "../src/suiteTools";
+import { satisfies } from "../src/regression";
+test("saved checks and bounded MCP outputs preserve original imported suite inputs", () => {
+  const s = {
+    ...sample,
+    seed: 17,
+    count: 1000,
+    plan: {
+      name: "Jira",
+      paths: [{ names: ["Open", "Review", "Done"], reviewed: true }],
+      copy: true,
+      create: true,
+      unknown: [],
+    },
+  };
+  const cases = generate(s);
+  const subset = generateTests({ count: 20 }, s);
+  for (const [i, c] of cases.slice(0, 20).entries()) {
+    expect(subset.cases[i].amount).toBe(c.amount);
+    const expected = replay(c, s, 7);
+    expect(replayFailure({ scenario: c.id }, s).proposed).toEqual(expected);
+    const check = regression(s, c.id, "Hold for review", 7);
+    expect(evaluateCase(check, 7).after).toBe(
+      satisfies(expected, "Hold for review"),
+    );
+  }
+});

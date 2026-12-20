@@ -29,6 +29,19 @@ try {
     await p.goto("http://127.0.0.1:5274");
     await p.getByText("Test a workflow change").waitFor();
     await check();
+    for (const card of await p.locator(".setupGrid section").all()) {
+      const padding = await card.evaluate((el) =>
+        ["paddingLeft", "paddingRight", "paddingTop", "paddingBottom"].map(
+          (k) =>
+            parseFloat(
+              getComputedStyle(el).getPropertyValue(
+                k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()),
+              ),
+            ),
+        ),
+      );
+      assert(padding.every((value) => value >= 16));
+    }
     assert.equal(await p.getByLabel("Policy family").inputValue(), "");
     await p.getByLabel("Policy family").selectOption("payment");
     await p

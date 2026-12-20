@@ -679,6 +679,8 @@ export async function investigate(input: {
   count?: number;
   scenario?: number;
 }) {
+  if (!input.runId && !input.profile)
+    throw Error("Provide a run reference or choose a policy family.");
   const chosen = defaults(input.runId ? undefined : input.profile);
   let settings: Settings = {
     ...testDefaults,
