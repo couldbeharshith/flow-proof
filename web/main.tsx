@@ -1,3 +1,5 @@
+import { Regressions } from "./Regressions";
+import { regression, type Regression } from "../src/regression";
 import { Backtest } from "./Backtest";
 import { Trace } from "./Trace";
 import {
@@ -236,6 +238,33 @@ function App() {
       branch(v.fork);
       seek(v.event);
       go(2);
+    }
+  }
+  const [checks, updateChecks] = useState<Regression[]>([]);
+  function addCheck() {
+    try {
+      const entry = regression(
+        settings,
+        c.id,
+        b.some((step) => step.title === "Held for review")
+          ? "Hold for review"
+          : "Complete safely",
+        mask,
+      );
+      if (!checks.some((r) => JSON.stringify(r) === JSON.stringify(entry))) {
+        if (checks.length >= 24) throw Error();
+        updateChecks([...checks, entry]);
+      }
+      go(0);
+      requestAnimationFrame(() =>
+        document
+          .querySelector(".checks")
+          ?.scrollIntoView({ block: "center", behavior: "smooth" }),
+      );
+    } catch {
+      notify(
+        "Could not add this case. Check suite size and the 24-check limit.",
+      );
     }
   }
   const [proposal, propose] = useState<number>();
@@ -483,6 +512,17 @@ function App() {
               </p>
               <button className="outline" onClick={() => go(0)}>
                 Compare suite <ArrowRight />
+              </button>
+              <button
+                disabled={fork !== 0}
+                title={
+                  fork
+                    ? "Reset the fork before adding a full-trace check"
+                    : "Use current proposal as reference"
+                }
+                onClick={addCheck}
+              >
+                Add regression check
               </button>
             </aside>
             <section className="viewer">
@@ -830,6 +870,29 @@ function App() {
             </section>
             <Live />
           </div>
+          <Regressions
+            settings={settings}
+            items={checks}
+            update={updateChecks}
+            mask={mask}
+            open={(r, event) => {
+              restore({
+                ...r.settings,
+                point: {
+                  baseline: r.reference,
+                  mask,
+                  scenario: r.id,
+                  event,
+                  fork: 0,
+                },
+              });
+              requestAnimationFrame(() =>
+                document
+                  .querySelector(".viewer")
+                  ?.scrollIntoView({ block: "start" }),
+              );
+            }}
+          />
           <Comparison
             key={JSON.stringify(settings)}
             baseline={baseline}

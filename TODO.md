@@ -20,6 +20,11 @@ In Simulation Studio enter a project key under **Test a gate against Jira histor
 
 - [x] The stage comparison identifies new holds, releases, unchanged outcomes, unavailable stages and gaps. FPAY-6 changed from completed to held in the In Progress → Backlog comparison on staging and production. **Replay this change** shows the completion at event 2. **Save anonymous regression** and **Open anonymous regression** reproduce the same outcome with numbered stages. No original labels, accounts or keys are required. Development 2.22.0, staging 2.7.0 and production 2.6.0 deployed. All 29 tests and 1,012 assertions passed. Browser tests reopened a downloaded case at three widths and rejected a malformed file.
 
+### Repeat a release check
+
+- [x] On the default payment example choose **Overview → Add checks from this run**. Confirm four preserved checks. Turn off deduplication. Only PAY-6 regresses. Choose **Replay event 5** and compare the first duplicate with the reference suppression. Restore the guard and return to Overview. The required hold stays a pass alongside legitimate completion. Choose an expectation explicitly or reopen a saved simulation and **Add regression check**. Each case uses its own original settings and reference. Imported behavior stays unverified. The current check list resets on reload.
+- [x] Local verification passed 31 tests, 1,023 assertions, both Custom UI builds and Chrome at 1320, 832 and 390 pixels. Automated checks cover malformed files, anonymous download and reopen, expected and unexpected holds, isolated regression, replay and repair.
+
 ## Verified on the development site
 
 - [x] Provision the site, register FlowProof, build the Custom UI and install on Jira.

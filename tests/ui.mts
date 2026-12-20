@@ -28,6 +28,21 @@ try {
       .first()
       .waitFor();
     await check();
+    await click("Overview");
+    await click("Add checks from this run");
+    await page.getByText("4 preserved", { exact: true }).waitFor();
+    await page.getByLabel("Deduplicate by request").uncheck();
+    await page.getByText("1 regressed", { exact: true }).waitFor();
+    await check();
+    await click("Replay event 5");
+    await page.getByText(/First divergence at event 5/).waitFor();
+    await page.locator("aside").getByLabel("Deduplicate by request").check();
+    await click("Overview");
+    await page.getByText("4 preserved", { exact: true }).waitFor();
+    await click("Clear checks");
+    await click("Time Travel");
+    await click("Explore deployment example");
+    await click("Explore payment example");
     await page.getByText(/RaceGuard · Explore/).click();
     await click("Finish A first");
     await page.getByText("B skips").waitFor();

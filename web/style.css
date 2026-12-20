@@ -1106,3 +1106,48 @@ span.pending {
 .gateReplay .outline {
   margin-bottom: 9px;
 }
+.checks {
+  margin-top: 20px;
+}
+.checkStats {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+  font-variant-numeric: tabular-nums;
+}
+.checkRow {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(175px, 1fr) minmax(
+      110px,
+      1fr
+    ) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.checkRow small {
+  display: block;
+  margin: 4px 0;
+}
+.checkRow select {
+  margin: 0;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .checkRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .checkRow > div:first-child {
+    grid-column: 1/-1;
+  }
+  .checks .bar {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 490px) {
+  .checkRow {
+    grid-template-columns: 1fr;
+  }
+}
