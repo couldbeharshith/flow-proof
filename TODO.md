@@ -18,6 +18,8 @@ In Simulation Studio enter a project key under **Test a gate against Jira histor
 - [x] Development 2.19.0, staging and production 2.4.0 deployed. Staging FPAY returned ten fictional completed Jira issues. In Progress would hold nine, Backlog one and Selected for Development ten. FPAY-6 visited In Progress. All ten histories were continuous and complete. Reopening and incomplete history covered locally. 27 tests and 999 assertions passed plus three browser widths.
 - [x] Independent review of the 2.2.0 video with sampled frames scored 8.92 including the 2.3.0 app. The old video missed the final disclosure result and did not show the corrected release assessment.
 
+- [x] The stage comparison identifies new holds, releases, unchanged outcomes, unavailable stages and gaps. FPAY-6 changed from completed to held in the In Progress → Backlog comparison on staging and production. **Replay this change** shows the completion at event 2. **Save anonymous regression** and **Open anonymous regression** reproduce the same outcome with numbered stages. No original labels, accounts or keys are required. Development 2.22.0, staging 2.7.0 and production 2.6.0 deployed. All 29 tests and 1,012 assertions passed. Browser tests reopened a downloaded case at three widths and rejected a malformed file.
+
 ## Verified on the development site
 
 - [x] Provision the site, register FlowProof, build the Custom UI and install on Jira.

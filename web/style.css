@@ -1065,3 +1065,44 @@ span.pending {
   padding: 5px 8px;
   border: 1px solid var(--line);
 }
+.gateReplay {
+  border-block: 1px solid var(--line);
+  padding: 16px 0;
+  margin-top: 14px;
+}
+.stageVisits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+}
+.stageVisits button {
+  background: #f2f3fa;
+  overflow-wrap: anywhere;
+}
+.stageVisits button[aria-current] {
+  background: var(--purple);
+  color: white;
+}
+.gateLane {
+  flex: 1 1 180px;
+  overflow-wrap: anywhere;
+  background: #f3f4fa;
+  padding: 16px;
+  border-radius: 7px;
+}
+.gateLane h3 {
+  margin: 8px 0;
+  font-size: 19px;
+}
+.gateLane[data-state="Held"] {
+  background: #fff0ec;
+  color: #892816;
+}
+.gateLane[data-state="Completed"] {
+  background: #e2f8f3;
+  color: #125c50;
+}
+.gateReplay .outline {
+  margin-bottom: 9px;
+}

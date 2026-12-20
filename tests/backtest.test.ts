@@ -76,3 +76,53 @@ test("the same sample distinguishes unavailable stages, gaps and both directions
     "Unverified",
   ]);
 });
+
+import { gateCase, validateCase, gateAt } from "../src/gates";
+test("historical regression retains the latest cycle, replays and drops identifiers", () => {
+  const sample = {
+    stages,
+    rows: [
+      {
+        key: "SECRET-45",
+        path: ["0", "2", "1", "1", "2", "3"],
+        available: ["0", "1", "2", "3"],
+      },
+    ],
+  };
+  const { data } = gateCase(sample, 0, "1", "0");
+  expect(data).toEqual({
+    format: "FlowProof/gates/1",
+    gates: [1, 4],
+    path: [1, 1, 2, 3],
+    completion: 2,
+  });
+  expect(gateAt(data, 0)).toEqual(["Visited", "Waiting"]);
+  expect(gateAt(data, 2)).toEqual(["Completed", "Held"]);
+  expect(gateAt(data, 3)).toEqual(["Completed", "Held"]);
+  const reopened = validateCase(
+    JSON.parse(
+      JSON.stringify({ ...data, issue: "SECRET-45", actor: "internal" }),
+    ),
+  );
+  expect(reopened).toEqual(data);
+  expect(gateAt(reopened, 2)).toEqual(gateAt(data, 2));
+  expect(() => validateCase({ ...data, gates: [1, 2] })).toThrow();
+  expect(() => validateCase({ ...data, completion: 1 })).toThrow();
+  expect(() => validateCase({ ...data, path: [1, 8, 2] })).toThrow();
+  expect(() =>
+    gateCase(
+      { ...sample, rows: [{ ...sample.rows[0], available: ["1", "2", "3"] }] },
+      0,
+      "1",
+      "0",
+    ),
+  ).toThrow();
+  expect(() =>
+    gateCase(
+      { ...sample, rows: [{ ...sample.rows[0], gap: "Incomplete history" }] },
+      0,
+      "1",
+      "0",
+    ),
+  ).toThrow();
+});

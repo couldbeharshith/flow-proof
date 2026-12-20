@@ -1,3 +1,5 @@
+import { GateReplay } from "./GateReplay";
+import { gateCase, validateCase, type GateCase } from "../src/gates";
 import { useState } from "react";
 import { backtest, compareStages, type Sample } from "../src/backtest";
 import { invoke } from "./main";
@@ -10,6 +12,21 @@ export function Backtest() {
     [filter, filterBy] = useState(""),
     [busy, wait] = useState(false),
     [error, show] = useState("");
+  const [replay, open] = useState<{
+    data: GateCase;
+    key?: string;
+    names?: string[];
+  }>();
+  const [fileError, invalid] = useState(false);
+  function view(value: NonNullable<typeof replay>) {
+    open(value);
+    invalid(false);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".gateReplay")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
+  }
   async function fetchSample() {
     wait(true);
     show("");
@@ -17,6 +34,7 @@ export function Backtest() {
     pick("");
     compare("");
     filterBy("");
+    open(undefined);
     try {
       const data = await invoke<Sample>("backtest", { project });
       if (!data.rows.length)
@@ -61,6 +79,7 @@ export function Backtest() {
               pick("");
               compare("");
               filterBy("");
+              open(undefined);
             }}
           />
         </label>
@@ -84,6 +103,7 @@ export function Backtest() {
                   pick(e.target.value);
                   compare("");
                   filterBy("");
+                  open(undefined);
                 }}
               >
                 <option value="">Choose a status</option>
@@ -104,6 +124,7 @@ export function Backtest() {
                   onChange={(e) => {
                     compare(e.target.value);
                     filterBy("");
+                    open(undefined);
                   }}
                 >
                   <option value="">No comparison</option>
@@ -210,6 +231,17 @@ export function Backtest() {
                       >
                         {changes[i] ?? row.outcome}
                       </b>
+                      {other &&
+                        !["Unverified", "Unavailable"].includes(changes[i]) && (
+                          <button
+                            aria-label={"Replay this change for " + row.key}
+                            onClick={() =>
+                              view(gateCase(sample, i, stage, other))
+                            }
+                          >
+                            Replay this change
+                          </button>
+                        )}
                     </div>
                   ),
               )}
@@ -220,6 +252,37 @@ export function Backtest() {
             </>
           )}
         </>
+      )}
+      {replay && (
+        <GateReplay
+          key={JSON.stringify(replay)}
+          data={replay.data}
+          issue={replay.key}
+          names={replay.names}
+          close={() => open(undefined)}
+        />
+      )}
+      <label>
+        Open anonymous regression
+        <input
+          type="file"
+          accept=".json"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            try {
+              if (file.size > 4096) throw Error();
+              view({ data: validateCase(JSON.parse(await file.text())) });
+            } catch {
+              open(undefined);
+              invalid(true);
+            }
+          }}
+        />
+      </label>
+      {fileError && (
+        <p role="alert">Choose a valid FlowProof gate regression file.</p>
       )}
     </section>
   );

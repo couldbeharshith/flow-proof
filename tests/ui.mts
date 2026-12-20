@@ -98,6 +98,45 @@ try {
     ]);
     await click("Simulation Studio");
     await check();
+    const loadGate = (path: number[]) =>
+      page.getByLabel("Open anonymous regression").setInputFiles({
+        name: "flowproof-gates.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(
+          JSON.stringify({
+            format: "FlowProof/gates/1",
+            gates: [1, 3],
+            path,
+            completion: 1,
+          }),
+        ),
+      });
+    await loadGate([1, 2]);
+    await page
+      .getByText("Completion outcomes diverge at event 2.", { exact: false })
+      .waitFor();
+    await check();
+    await click("1 · Stage 1");
+    assert.deepEqual(await page.locator(".gateLane h3").allTextContents(), [
+      "Visited",
+      "Waiting",
+    ]);
+    await click("2 · Stage 2 (Done)");
+    assert.deepEqual(await page.locator(".gateLane h3").allTextContents(), [
+      "Completed",
+      "Held",
+    ]);
+    const gateDownload = page.waitForEvent("download");
+    await click("Save anonymous regression");
+    const exportedGate = await (await gateDownload).path();
+    await loadGate([1, 9]);
+    await page
+      .getByText("Choose a valid FlowProof gate regression file.")
+      .waitFor();
+    await page
+      .getByLabel("Open anonymous regression")
+      .setInputFiles(exportedGate);
+    await click("Close replay");
     await page.getByLabel("Replay seed").fill("29");
     await page.getByLabel("Generated scenarios").fill("200");
     await click("Generate and run");

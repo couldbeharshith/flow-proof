@@ -10,6 +10,9 @@ type Dependency = {
   project: string;
   complete: boolean;
 };
+function quantity(n: number, name: string) {
+  return n + " " + name + (n === 1 ? "" : "s");
+}
 export function Live() {
   const [dependencies, display] = useState<Dependency[]>([]);
   const [defer, setDefer] = useState(false);
@@ -188,21 +191,25 @@ export function Live() {
         <div className="blast">
           <h3>Downstream impact</h3>
           <p>
-            {
+            {quantity(
               dependencies.filter((i) => i.relation === "Blocks" && !i.complete)
-                .length
-            }{" "}
-            open dependent items ·{" "}
-            {new Set(dependencies.map((i) => i.project)).size} visible projects
+                .length,
+              "open dependent item",
+            )}{" "}
             ·{" "}
-            {
+            {quantity(
+              new Set(dependencies.map((i) => i.project)).size,
+              "visible project",
+            )}{" "}
+            ·{" "}
+            {quantity(
               new Set(
                 dependencies
                   .filter((i) => i.owner !== "Unassigned")
                   .map((i) => i.owner),
-              ).size
-            }{" "}
-            named owners
+              ).size,
+              "named owner",
+            )}
           </p>
           <small>
             Graph neighbors plus up to 15 second-hop Jira dependents. Missing

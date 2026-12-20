@@ -26,7 +26,7 @@ async function checkJira() {
     viewport: { width: 1440, height: 980 },
   });
   await page.goto(origin + "/jira/apps/" + id + "/" + environment, {
-    waitUntil: "domcontentloaded",
+    waitUntil: "commit",
   });
   console.log(
     process.argv.includes("--create-demo")
@@ -137,19 +137,19 @@ async function checkJira() {
   await click("Overlap reads");
   await frame.getByText("B creates").waitFor();
   await openStudio();
-  await frame.locator(".backtest input").fill("FPAY");
+  await frame.locator(".backtest input:not([type=file])").fill("FPAY");
   await click("Read completed work");
   await frame
     .getByLabel("Required stage in history")
     .selectOption({ label: "In Progress" });
-  const sample = await frame.locator(".observedRoute button").allTextContents();
+  const sample = await frame
+    .locator(".observedRoute button:first-child")
+    .allTextContents();
   assert(sample.length > 0 && sample.length <= 10);
-  await frame
-    .getByLabel("Compare with")
-    .selectOption({ label: "Backlog" });
+  await frame.getByLabel("Compare with").selectOption({ label: "Backlog" });
   await frame.getByText(/New hold ·/).waitFor();
   assert.deepEqual(
-    await frame.locator(".observedRoute button").allTextContents(),
+    await frame.locator(".observedRoute button:first-child").allTextContents(),
     sample,
   );
   await click("Browse Jira workflows");
@@ -185,7 +185,7 @@ async function checkJira() {
   await frame.getByText(/FPAY-6 · Pricing mechanics/).waitFor();
   await click("Simulation Studio");
   await frame.getByText(/Current suite saved in Jira/).waitFor();
-  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.reload({ waitUntil: "commit" });
   await openStudio();
   await frame
     .getByRole("button", { name: /#17 .* Jira .* Mixed/ })
