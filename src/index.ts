@@ -1,3 +1,5 @@
+import { importChecks, exportChecks } from "./regression";
+import * as suite from "./suiteTools";
 import api, { route } from "@forge/api";
 import { kvs, WhereConditions } from "@forge/kvs";
 import { randomUUID, createHash } from "node:crypto";
@@ -603,6 +605,16 @@ async function protect(key: string, history = false, review = false) {
   else await kvs.set(id, receipt);
   return log(receipt);
 }
+resolver.define("checks", async ({ context, payload }) => {
+  if (!context.accountId) throw Error("Sign in to use checks.");
+  const key = "expectations:" + context.accountId;
+  if (payload.data !== undefined) {
+    if (typeof payload.data !== "string") throw Error("Invalid checks");
+    if (!payload.data) await kvs.delete(key);
+    else await kvs.set(key, exportChecks(importChecks(payload.data)));
+  }
+  return (await kvs.get<string>(key)) ?? "";
+});
 resolver.define("library", async ({ context, payload }) => {
   if (!context.accountId) throw Error("Sign in to use the regression library.");
   const prefix = "suite-v2:" + context.accountId + ":";
@@ -689,15 +701,7 @@ export async function investigate(input: {
     proposed = 7,
     fork = 0;
   if (input.runId) {
-    if (!/^[a-f\d-]{36}$/.test(input.runId)) throw Error("Invalid run ID");
-    const saved = await kvs.get<{
-      settings: string;
-      scenario: number;
-      mask: number;
-      fork?: number;
-      baseline?: number;
-    }>("run:" + input.runId);
-    if (!saved) throw Error("Run expired. Open Rovo from FlowProof again.");
+    const saved = await sharedRun(input.runId);
     settings = snapshot(JSON.parse(saved.settings));
     input.scenario = saved.scenario;
     proposed = saved.mask;
@@ -798,3 +802,45 @@ export async function investigate(input: {
     remaining: failures(mask),
   };
 }
+
+async function sharedRun(runId: string) {
+  if (!/^[a-f\d-]{36}$/.test(runId)) throw Error("Invalid run ID");
+  const saved = await kvs.get<{
+    settings: string;
+    scenario: number;
+    mask: number;
+    fork?: number;
+    baseline?: number;
+  }>("run:" + runId);
+  if (!saved) throw Error("Run expired. Open Rovo from FlowProof again.");
+  return saved;
+}
+
+function suiteAction(
+  tool: (args: suite.Inputs, settings?: Settings) => unknown,
+) {
+  return async (input: suite.Inputs & { runId?: string }) => {
+    if (!input.runId) {
+      if (!input.profile)
+        throw Error("Provide a workflow family or a run reference.");
+      return tool(input);
+    }
+    const saved = await sharedRun(input.runId);
+    const settings = snapshot(JSON.parse(saved.settings));
+    const useSelected = !input.scenario || input.scenario === saved.scenario;
+    return tool(
+      {
+        ...input,
+        scenario: input.scenario ?? saved.scenario,
+        baseline: input.baseline ?? saved.baseline,
+        proposal: input.proposal ?? saved.mask,
+        fork: input.fork ?? (useSelected ? (saved.fork ?? 0) + 1 : 1),
+      },
+      settings,
+    );
+  };
+}
+export const generateTests = suiteAction(suite.generateTests);
+export const comparePolicies = suiteAction(suite.comparePolicies);
+export const replayScenario = suiteAction(suite.replayFailure);
+export const suggestFix = suiteAction(suite.suggestFix);

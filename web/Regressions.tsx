@@ -58,8 +58,8 @@ export function Regressions({
       </div>
       <p>
         Set expectations for individual cases. Change the proposed guards above
-        to retest the same inputs. Checks run from event one and last until
-        reload.
+        to retest the same inputs. Checks run from event one. In Jira, changes
+        are saved to your account.
       </p>
       <div className="runActions">
         <button

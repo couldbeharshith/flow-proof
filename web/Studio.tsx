@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { inspect, type Workflow } from "../src/model";
+import { requireFinalReview, inspect, type Workflow } from "../src/model";
 import { automation, paths } from "../src/import";
 import { invoke } from "./main";
 export function Studio({
@@ -27,6 +27,7 @@ export function Studio({
       } else {
         load(undefined);
         pick("");
+        toggle(false);
         load(await invoke<Workflow>("workflow", { name: name.trim() }));
       }
     } catch (e) {
@@ -39,10 +40,28 @@ export function Studio({
     [copy, send] = useState(false);
   const [rule, selectRule] = useState(-1);
   const effect = rules?.effects[rule] ?? rules;
-  const routes = workflow ? paths(workflow, review) : [];
+  const [restrict, toggle] = useState(false);
+  const original = workflow ? paths(workflow, review) : [];
+  const candidate =
+    workflow && review && restrict
+      ? requireFinalReview(workflow, review)
+      : undefined;
+  const routes = candidate ? paths(candidate, review) : original;
+  const skipped = (routes: typeof original) =>
+    routes.filter((p) => !p.reviewed).length;
+  const lost = original.filter(
+    (p) =>
+      p.reviewed &&
+      !routes.some(
+        (r) =>
+          r.reviewed && JSON.stringify(r.names) === JSON.stringify(p.names),
+      ),
+  );
+
   const unknown = [
     "Transition conditions and validators",
     "Reviewer identity and delivery order",
+    ...(candidate ? ["Proposed transition restriction only"] : []),
     ...(rules?.unknown ?? ["No automation export supplied"]),
   ];
   return (
@@ -63,6 +82,7 @@ export function Studio({
             onChange={(e) => {
               load(undefined);
               pick("");
+              toggle(false);
               set(e.target.value);
             }}
           >
@@ -72,7 +92,15 @@ export function Studio({
             ))}
           </select>
         ) : (
-          <input value={name} onChange={(e) => set(e.target.value)} />
+          <input
+            value={name}
+            onChange={(e) => {
+              load(undefined);
+              pick("");
+              toggle(false);
+              set(e.target.value);
+            }}
+          />
         )}
       </label>
       <button
@@ -92,7 +120,13 @@ export function Studio({
           ))}
           <label>
             Required approval status
-            <select value={review} onChange={(e) => pick(e.target.value)}>
+            <select
+              value={review}
+              onChange={(e) => {
+                pick(e.target.value);
+                toggle(false);
+              }}
+            >
               <option value="">Choose a status</option>
               {workflow.nodes
                 .filter((n) => !n.done)
@@ -103,6 +137,48 @@ export function Studio({
                 ))}
             </select>
           </label>
+          {review && (
+            <div className="transitionDraft">
+              <h3>Test a transition change</h3>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={restrict}
+                  onChange={(e) => toggle(e.target.checked)}
+                />
+                Only allow entry into Done directly from{" "}
+                {workflow.nodes.find((n) => n.id === review)?.name}
+              </label>
+              <p>
+                Compare a proposed restriction without editing Jira. Starting
+                statuses and transitions between completed statuses stay
+                unchanged.
+              </p>
+              {candidate && (
+                <div role="status">
+                  <b>
+                    {skipped(original)} → {skipped(routes)} potential bypass
+                    paths
+                  </b>
+                  <p>
+                    {original.length} current routes · {routes.length} proposed
+                    routes · {lost.length} reviewed routes missing from the
+                    proposal
+                  </p>
+                  {lost.map((p, i) => (
+                    <p className="bad" key={i}>
+                      Check lost route · {p.names.join(" → ")}
+                    </p>
+                  ))}
+                  {inspect(candidate)
+                    .filter((t) => !inspect(workflow).includes(t))
+                    .map((t) => (
+                      <p key={t}>{t}</p>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
           {review && (
             <p>
               Bounded search · up to four routes per status and review state.
@@ -222,7 +298,7 @@ export function Studio({
             className="primary"
             onClick={() =>
               apply({
-                name: workflow.name,
+                name: workflow.name + (candidate ? " · Proposed" : ""),
                 paths: routes,
                 unknown,
                 create: effect?.create ?? create,
@@ -230,7 +306,8 @@ export function Studio({
               })
             }
           >
-            Test these paths <ArrowRight />
+            {candidate ? "Test proposed paths" : "Test these paths"}{" "}
+            <ArrowRight />
           </button>
         </>
       )}

@@ -1,5 +1,10 @@
 import { Regressions } from "./Regressions";
-import { regression, type Regression } from "../src/regression";
+import {
+  exportChecks,
+  importChecks,
+  regression,
+  type Regression,
+} from "../src/regression";
 import { Trace } from "./Trace";
 import {
   firstDifference,
@@ -147,7 +152,9 @@ export function Testing({
             profile.team +
             " context reached an external recipient.",
         ];
-  const [mask, patch] = useState(initial.point?.mask ?? 7),
+  const [mask, patch] = useState(
+      initial.point?.mask ?? initial.comparison?.proposal ?? 7,
+    ),
     [finding, select] = useState(0),
     [position, seek] = useState(initial.point?.event ?? 0),
     [playing, play] = useState(false);
@@ -157,7 +164,9 @@ export function Testing({
     initial.point ? initial.point.scenario - 1 : undefined,
   );
   const cases = useMemo(() => generate(settings), [settings]);
-  const [baseline, pin] = useState(initial.point?.baseline ?? 0);
+  const [baseline, pin] = useState(
+    initial.point?.baseline ?? initial.comparison?.baseline ?? 0,
+  );
   const before = useMemo(
     () => run(settings, baseline, cases),
     [cases, baseline],
@@ -248,7 +257,48 @@ export function Testing({
       go(2);
     }
   }
-  const [checks, updateChecks] = useState<Regression[]>([]);
+
+  const [checks, setChecks] = useState<Regression[]>([]);
+  const [checksStatus, statusChecks] = useState("");
+  const [loaded, ready] = useState(!hosted);
+  useEffect(() => {
+    if (!hosted) return;
+    let live = true;
+    invoke<string>("checks", {})
+      .then((value) => {
+        if (!live) return;
+        if (value) setChecks(importChecks(value));
+        ready(true);
+      })
+      .catch(() => {
+        if (live)
+          statusChecks("Could not open saved checks. Reload to try again.");
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const [saving, busySaving] = useState(false);
+  async function updateChecks(items: Regression[]) {
+    if (!loaded || saving) return;
+    if (!hosted) {
+      setChecks(items);
+      return;
+    }
+    busySaving(true);
+    statusChecks("Saving checks…");
+    try {
+      await invoke("checks", { data: items.length ? exportChecks(items) : "" });
+      setChecks(items);
+      statusChecks("Checks saved to your Jira account.");
+    } catch {
+      statusChecks(
+        "Could not save the change. Your previous checks are unchanged.",
+      );
+    } finally {
+      busySaving(false);
+    }
+  }
   function addCheck() {
     try {
       const entry = regression(
@@ -292,7 +342,10 @@ export function Testing({
     let active = true;
     let safe: Settings;
     try {
-      safe = snapshot(settings);
+      safe = snapshot({
+        ...settings,
+        comparison: { baseline, proposal: mask },
+      });
     } catch {
       setSync("Large workflow · browser session only.");
       return;
@@ -308,7 +361,7 @@ export function Testing({
       setSync("Browser storage unavailable.");
     }
     if (!hosted) return;
-    setSync("Syncing with Jira…");
+    setSync("Saving regression suite…");
     async function syncLibrary() {
       const entries = new Map(next.map((s) => [JSON.stringify(s), s]));
       let cursor: string | null = null;
@@ -322,15 +375,20 @@ export function Testing({
         cursor = res.cursor;
       } while (cursor);
       save([...entries.values()]);
-      setSync("Current suite saved in Jira · " + entries.size + " available");
+      setSync("All scenarios saved in Jira · " + entries.size + " available");
     }
-    syncLibrary().catch(() => {
-      if (active) setSync("Jira sync unavailable. Check access and rerun.");
-    });
+    const timer = setTimeout(
+      () =>
+        syncLibrary().catch(() => {
+          if (active) setSync("Jira sync unavailable. Check access and rerun.");
+        }),
+      240,
+    );
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, [settings]);
+  }, [settings, baseline, mask]);
   function open(i: number) {
     branch(0);
     select(i);
@@ -345,8 +403,8 @@ export function Testing({
     go(2);
   }
   function simulate(s: Settings) {
-    pin(0);
-    patch(7);
+    pin(s.comparison?.baseline ?? 0);
+    patch(s.comparison?.proposal ?? 7);
     branch(0);
     set(s);
     edit(s);
@@ -497,7 +555,7 @@ export function Testing({
                 Compare suite <ArrowRight />
               </button>
               <button
-                disabled={fork !== 0}
+                disabled={fork !== 0 || !loaded || saving}
                 title={
                   fork
                     ? "Reset the fork before adding a full-trace check"
@@ -836,6 +894,7 @@ export function Testing({
             </section>
             <section>
               <h2>Test scope</h2>
+              <p role="status">{sync}</p>
               <Scope settings={settings} />
               <hr />
               <h3>Investigate a failure</h3>
@@ -857,29 +916,32 @@ export function Testing({
               <button onClick={() => go(3)}>Check disclosure</button>
             </section>
           </div>
-          <Regressions
-            settings={settings}
-            items={checks}
-            update={updateChecks}
-            mask={mask}
-            open={(r, event) => {
-              restore({
-                ...r.settings,
-                point: {
-                  baseline: r.reference,
-                  mask,
-                  scenario: r.id,
-                  event,
-                  fork: 0,
-                },
-              });
-              requestAnimationFrame(() =>
-                document
-                  .querySelector(".viewer")
-                  ?.scrollIntoView({ block: "start" }),
-              );
-            }}
-          />
+          <fieldset disabled={!loaded || saving} className="savedChecks">
+            <small role="status">{checksStatus}</small>
+            <Regressions
+              settings={settings}
+              items={checks}
+              update={updateChecks}
+              mask={mask}
+              open={(r, event) => {
+                restore({
+                  ...r.settings,
+                  point: {
+                    baseline: r.reference,
+                    mask,
+                    scenario: r.id,
+                    event,
+                    fork: 0,
+                  },
+                });
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector(".viewer")
+                    ?.scrollIntoView({ block: "start" }),
+                );
+              }}
+            />
+          </fieldset>
           <Comparison
             key={JSON.stringify(settings)}
             baseline={baseline}

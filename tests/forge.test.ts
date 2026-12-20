@@ -175,3 +175,41 @@ test("edits after approval and project restrictions stop writes", async () => {
   );
   expect(created).toBe(0);
 });
+
+import { testDefaults, run } from "../src/model";
+import { exportChecks, examples } from "../src/regression";
+test("shared agent actions use imported cases and saved checks omit Jira text", async () => {
+  const { comparePolicies, suggestFix, investigate } =
+    await import("../src/index");
+  const settings = {
+    ...testDefaults,
+    note: "Vendor bank details",
+    plan: {
+      name: "private workflow",
+      paths: [
+        { reviewed: false, names: ["Private", "Complete"] },
+        { reviewed: true, names: ["Review", "Complete"] },
+      ],
+      unknown: [],
+      create: true,
+      copy: true,
+    },
+  };
+  const runId = await call("shareRun", {
+    settings,
+    scenario: 1,
+    baseline: 0,
+    mask: 7,
+  });
+  const comparison = (await comparePolicies({ runId })) as any;
+  expect(comparison.before).toBe(run(settings, 0).failed);
+  expect(comparison.after).toBe(0);
+  expect((await investigate({ runId })).failed).toBe(comparison.before);
+  expect(((await suggestFix({ runId })) as any).guards.length).toBe(3);
+  const checks = exportChecks(examples(settings));
+  await call("checks", { data: checks });
+  expect(await call("checks", {})).toEqual(checks);
+  expect(JSON.stringify([...data.values()])).not.toMatch(
+    /vendor bank details|private workflow/i,
+  );
+});

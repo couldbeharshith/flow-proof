@@ -13,6 +13,12 @@ export function snapshot(s: Settings): Settings {
     p = descriptor({ profile });
   return {
     ...testDefaults,
+    comparison: s.comparison
+      ? {
+          baseline: integer(s.comparison.baseline + 1, 8) - 1,
+          proposal: integer(s.comparison.proposal + 1, 8) - 1,
+        }
+      : undefined,
     point: s.point ? checkpoint(s.point, s.count) : undefined,
     profile,
     reviewer: roles.includes(s.reviewer) ? s.reviewer : p.reviewer,

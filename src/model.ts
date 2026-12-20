@@ -12,6 +12,7 @@ import { descriptor, magnitude, type Profile } from "./profiles";
 import type { Plan } from "./import";
 import { concepts } from "./context";
 export const testDefaults = {
+  comparison: undefined as { baseline: number; proposal: number } | undefined,
   point: undefined as import("./decision").Checkpoint | undefined,
   profile: "payment" as Profile,
   reviewer: "Finance",
@@ -375,4 +376,22 @@ export function matchTransition(workflow: Workflow, ids: string[]) {
   return workflow.edges.filter(
     (e) => e.to === to.id && (e.from === "*" || e.from === from.id),
   );
+}
+
+export function requireFinalReview(w: Workflow, review: string): Workflow {
+  if (!w.nodes.some((n) => n.id === review && !n.done))
+    throw Error("Choose a review status");
+  const done = new Set(w.nodes.filter((n) => n.done).map((n) => n.id));
+  return {
+    ...w,
+    edges: w.edges.flatMap((e) => {
+      if (!done.has(e.to) || e.from === "start" || done.has(e.from)) return [e];
+      if (e.from === "*")
+        return [
+          { ...e, from: review },
+          ...Array.from(done, (from) => ({ ...e, from })),
+        ];
+      return e.from === review ? [e] : [];
+    }),
+  };
 }

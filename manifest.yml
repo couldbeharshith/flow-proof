@@ -53,9 +53,14 @@ modules:
       function: fn-generate-tests
       actionVerb: GET
       inputs:
+        runId:
+          title: Private suite reference
+          description: Optional one-hour FlowProof reference. Use its exact routes and settings instead of profile defaults.
+          type: string
+          required: false
         profile:
           title: Workflow family
-          description: Use payment, deploy or incident. Defaults to payment.
+          description: Use payment, deploy or incident. Required without a runId.
           type: string
           required: false
         seed:
@@ -74,9 +79,14 @@ modules:
       function: fn-compare-workflows
       actionVerb: GET
       inputs:
+        runId:
+          title: Private suite reference
+          description: Optional one-hour FlowProof reference. Use its exact routes and settings instead of profile defaults.
+          type: string
+          required: false
         profile:
           title: Workflow family
-          description: Use payment, deploy or incident. Defaults to payment.
+          description: Use payment, deploy or incident. Required without a runId.
           type: string
           required: false
         seed:
@@ -100,9 +110,14 @@ modules:
       function: fn-replay-scenario
       actionVerb: GET
       inputs:
+        runId:
+          title: Private suite reference
+          description: Optional one-hour FlowProof reference. Use its exact routes and settings instead of profile defaults.
+          type: string
+          required: false
         profile:
           title: Workflow family
-          description: Use payment, deploy or incident. Defaults to payment.
+          description: Use payment, deploy or incident. Required without a runId.
           type: string
           required: false
         seed:
@@ -158,9 +173,14 @@ modules:
       function: fn-suggest-policy-fix
       actionVerb: GET
       inputs:
+        runId:
+          title: Private suite reference
+          description: Optional one-hour FlowProof reference. Use its exact routes and settings instead of profile defaults.
+          type: string
+          required: false
         profile:
           title: Workflow family
-          description: Use payment, deploy or incident. Defaults to payment.
+          description: Use payment, deploy or incident. Required without a runId.
           type: string
           required: false
         seed:
@@ -181,7 +201,7 @@ modules:
       inputs:
         profile:
           title: Workflow family
-          description: Use payment, deploy or incident. Defaults to payment.
+          description: Use payment, deploy or incident. Required without a runId.
           type: string
           required: false
         runId:
@@ -240,17 +260,17 @@ modules:
           description: Completed source issue with flowproof-ready label.
   function:
     - key: fn-generate-tests
-      handler: suiteTools.generateTests
+      handler: index.generateTests
     - key: fn-compare-workflows
-      handler: suiteTools.comparePolicies
+      handler: index.comparePolicies
     - key: fn-replay-scenario
-      handler: suiteTools.replayFailure
+      handler: index.replayScenario
     - key: fn-check-data-exposure
       handler: suiteTools.checkExposure
     - key: fn-simulate-concurrency
       handler: suiteTools.simulateConcurrency
     - key: fn-suggest-policy-fix
-      handler: suiteTools.suggestFix
+      handler: index.suggestFix
     - key: investigate
       handler: index.investigate
     - key: fn-replay-failure

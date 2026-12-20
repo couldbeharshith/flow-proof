@@ -12,7 +12,7 @@ import {
   ListChecks,
 } from "lucide-react";
 import { defaults, profiles, type Profile } from "../src/profiles";
-import { testDefaults, type Settings } from "../src/model";
+import { guards, testDefaults, type Settings } from "../src/model";
 import { snapshot } from "../src/evidence";
 import type { Plan } from "../src/import";
 import { invoke } from "./main";
@@ -245,6 +245,13 @@ export function SuiteSetup({
             {saved.map((s, i) => (
               <button
                 className="outline savedRun"
+                title={
+                  s.comparison
+                    ? guards
+                        .filter((_, j) => s.comparison!.proposal & (1 << j))
+                        .join(", ")
+                    : "Saved test"
+                }
                 key={i}
                 onClick={() => launch(s)}
               >
@@ -255,6 +262,14 @@ export function SuiteSetup({
                 {s.point
                   ? " · Case " + s.point.scenario
                   : " · " + s.count + " tests"}
+                {s.comparison && (
+                  <small>
+                    {[s.comparison.baseline, s.comparison.proposal]
+                      .map((m) => guards.filter((_, j) => m & (1 << j)).length)
+                      .join(" → ")}{" "}
+                    guards
+                  </small>
+                )}
               </button>
             ))}
           </section>

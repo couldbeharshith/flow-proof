@@ -1558,8 +1558,48 @@ section h2 {
     margin-bottom: 10px;
   }
 }
-.viewer .branchView{padding:14px clamp(14px,2vw,24px)}
-.viewer .branchActions{margin-bottom:12px}
-.viewer .states{margin-top:12px}
-body:has(.suiteBody) header{padding-inline:max(4%,calc((100% - 1320px)/2))}
-.suiteNav{margin-top:-12px}
+.viewer .branchView {
+  padding: 14px clamp(14px, 2vw, 24px);
+}
+.viewer .branchActions {
+  margin-bottom: 12px;
+}
+.viewer .states {
+  margin-top: 12px;
+}
+body:has(.suiteBody) header {
+  padding-inline: max(4%, calc((100% - 1320px) / 2));
+}
+.suiteNav {
+  margin-top: -12px;
+}
+
+.savedChecks {
+  padding: 0;
+  margin: 20px 0 0;
+  min-width: 0;
+  border: 0;
+}
+.savedRun {
+  flex-wrap: wrap;
+}
+.savedRun small {
+  margin-left: auto;
+}
+
+.transitionDraft {
+  margin-top: 24px;
+  background: #f5f6fc;
+  padding: 20px;
+  border-left: 3px solid var(--purple);
+  border-radius: 6px;
+}
+.transitionDraft p:last-child {
+  margin-bottom: 0;
+}
+.workflowImport h3 {
+  margin-top: 18px;
+}
+.transitionDraft h3 {
+  margin: 0;
+}

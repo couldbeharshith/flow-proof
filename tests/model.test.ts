@@ -84,3 +84,34 @@ test("configured completion matches specific and global alternatives by Jira ID"
   ).toBeNull();
   expect(matchTransition({ ...w, edges: [] }, ["44", "77"])).toEqual([]);
 });
+
+import { requireFinalReview } from "../src/model";
+test("candidate restricts global Done entry without inventing review edges", () => {
+  const w = {
+    name: "Flow",
+    nodes: ["open", "review", "done"].map((id) => ({
+      id,
+      name: id,
+      done: id === "done",
+    })),
+    edges: [
+      { name: "start", from: "start", to: "open" },
+      { name: "review", from: "open", to: "review" },
+      { name: "finish", from: "*", to: "done" },
+    ],
+  };
+  const next = requireFinalReview(w, "review");
+  expect(paths(w, "review").length).toBe(2);
+  expect(paths(next, "review")).toEqual([
+    { reviewed: true, names: ["open", "review", "done"] },
+  ]);
+  expect(
+    paths(
+      requireFinalReview(
+        { ...w, edges: w.edges.filter((e) => e.to !== "review") },
+        "review",
+      ),
+      "review",
+    ),
+  ).toEqual([]);
+});

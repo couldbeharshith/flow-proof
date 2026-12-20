@@ -2,6 +2,7 @@ import {
   run,
   generate,
   replay,
+  type Settings,
   testDefaults,
   guards,
   minimumGuards,
@@ -9,10 +10,10 @@ import {
   introduced,
 } from "./model";
 import { defaults, labels } from "./profiles";
-import { firstDifference, impact, minimize } from "./decision";
+import { gate, firstDifference, impact, minimize } from "./decision";
 import { compareSchedules } from "./race";
 import { preview } from "./context";
-type Inputs = Partial<
+export type Inputs = Partial<
   Record<
     "seed" | "burst" | "count" | "scenario" | "fork" | "proposal" | "baseline",
     number
@@ -24,20 +25,25 @@ function bound(n: number, min: number, max: number) {
     throw Error("Expected an integer between " + min + " and " + max);
   return n;
 }
-const settings = (i: Inputs) => ({
-  ...testDefaults,
-  ...defaults(i.profile),
-  seed: bound(i.seed ?? 17, 1, 999999),
-  burst: bound(i.burst ?? 5, 1, 100),
-});
+const settings = (i: Inputs, shared?: Settings) =>
+  shared ?? {
+    ...testDefaults,
+    ...defaults(i.profile),
+    seed: bound(i.seed ?? 17, 1, 999999),
+    burst: bound(i.burst ?? 5, 1, 100),
+  };
 const names = (mask: number, labels = guards) =>
   labels.filter((_, j) => mask & (1 << j));
-export function generateTests(i: Inputs) {
-  const s = { ...settings(i), count: bound(i.count ?? 6, 1, 20) };
+export function generateTests(i: Inputs, shared?: Settings) {
+  const s = {
+    ...settings(i, shared),
+    count: Math.min(shared?.count ?? 20, bound(i.count ?? 6, 1, 20)),
+  };
   const cases = generate(s),
     flags = run(s, 0, cases).failures;
   return {
-    source,
+    source: s.plan ? "Imported workflow tests" : source,
+    coverage: gate(s, 0).unresolved,
     profile: s.profile,
     seed: s.seed,
     cases: cases.map((c, j) => ({
@@ -46,17 +52,19 @@ export function generateTests(i: Inputs) {
     })),
   };
 }
-export function comparePolicies(i: Inputs) {
-  const s = settings(i),
+export function comparePolicies(i: Inputs, shared?: Settings) {
+  const s = settings(i, shared),
     cases = generate(s),
     a = bound(i.baseline ?? 0, 0, 7),
     b = bound(i.proposal ?? 7, 0, 7);
   const old = run(s, a, cases),
     next = run(s, b, cases);
   return {
-    source,
+    source: s.plan ? "Imported workflow tests" : source,
+    coverage: gate(s, 0).unresolved,
     profile: s.profile,
     seed: s.seed,
+    ...gate(s, next.failed),
     original: names(a),
     proposed: names(b),
     impact: impact(old, next),
@@ -67,9 +75,9 @@ export function comparePolicies(i: Inputs) {
       .length,
   };
 }
-export function replayFailure(i: Inputs) {
-  const id = bound(i.scenario ?? 1, 1, 2000),
-    s = { ...settings(i), count: id },
+export function replayFailure(i: Inputs, shared?: Settings) {
+  const id = bound(i.scenario ?? 1, 1, shared?.count ?? 2000),
+    s = { ...settings(i, shared), count: id },
     c = generate(s)[id - 1];
   const base = bound(i.baseline ?? 0, 0, 7),
     original = replay(c, s, base),
@@ -77,7 +85,8 @@ export function replayFailure(i: Inputs) {
   const proposed = replay(c, s, bound(i.proposal ?? 7, 0, 7), fork - 1, base);
   const violation = original.find((x) => x.fail !== undefined)?.fail;
   return {
-    source,
+    source: s.plan ? "Imported workflow tests" : source,
+    coverage: gate(s, 0).unresolved,
     profile: s.profile,
     seed: s.seed,
     scenario: id,
@@ -106,15 +115,17 @@ export function checkExposure(i: { example: string }) {
 export function simulateConcurrency(i: Inputs) {
   return { source, ...compareSchedules(i.burst ?? 5) };
 }
-export function suggestFix(i: Inputs) {
-  const s = settings(i),
+export function suggestFix(i: Inputs, shared?: Settings) {
+  const s = settings(i, shared),
     cases = generate(s),
     mask = minimumGuards(s, cases);
   return {
-    source,
+    source: s.plan ? "Imported workflow tests" : source,
+    coverage: gate(s, 0).unresolved,
     profile: s.profile,
     seed: s.seed,
     burst: s.burst,
+    ...gate(s, run(s, mask, cases).failed),
     guards: names(mask),
     remaining: run(s, mask, cases).failed,
     removalCost: guards.flatMap((guard, j) =>
