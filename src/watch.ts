@@ -22,6 +22,11 @@ const routeKey =
       ),
       route.reviewed,
     ]);
+const edgeKey = (w: Workflow) => (edge: Workflow["edges"][number]) => {
+  const id = (ref: string) =>
+    w.nodes.find((n) => n.id === ref)?.statusId ?? ref;
+  return digest([edge.transitionId, id(edge.from), id(edge.to)]);
+};
 export function watch(w: Workflow, source: Source, input: Settings) {
   if (
     !w.origin ||
@@ -41,6 +46,7 @@ export function watch(w: Workflow, source: Source, input: Settings) {
     source: { ...w.origin, review: source.review },
     settings,
     keys: current.map(routeKey(w)),
+    transitions: w.edges.map(edgeKey(w)),
   };
 }
 export type Watch = ReturnType<typeof watch>;
@@ -62,6 +68,19 @@ export function recheck(contract: Watch, w: Workflow) {
   const { routes: current, reviewName } = routes(w, source.review);
   const key = routeKey(w);
   const latest = new Set(current.map(key));
+  const priorEdges = new Set(contract.transitions ?? []);
+  const newEdges = contract.transitions
+    ? w.edges.filter((e) => !priorEdges.has(edgeKey(w)(e)))
+    : [];
+  const name = (id: string) =>
+    id === "*"
+      ? "Any status"
+      : id === "start"
+        ? "Start"
+        : (w.nodes.find((n) => n.id === id)?.name ?? "Unknown");
+  const transitions = newEdges
+    .slice(0, 10)
+    .map((e) => ({ name: e.name, from: name(e.from), to: name(e.to) }));
   const lost = keys.filter(
     (k, i) => prior.plan!.paths[i].reviewed && !latest.has(k),
   ).length;
@@ -90,6 +109,8 @@ export function recheck(contract: Watch, w: Workflow) {
   const index = bypasses.length ? current.indexOf(bypasses[0]) : -1;
   return {
     changed,
+    transitions,
+    addedEdges: newEdges.length,
     lost,
     added: added.length,
     bypass: bypasses.length,

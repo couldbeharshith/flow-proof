@@ -135,6 +135,7 @@ export function Testing({
       );
     }
   }
+  const [sensitiveText, restrictText] = useState<string>();
   const [page, go] = useState(initial.point ? 2 : 0),
     [settings, set] = useState<Settings>({ ...initial, point: undefined }),
     [draft, edit] = useState<Settings>({ ...initial, point: undefined });
@@ -404,6 +405,7 @@ export function Testing({
     go(2);
   }
   function simulate(s: Settings) {
+    restrictText(s.note && s.sensitivity ? s.note : undefined);
     notify("");
     pin(s.comparison?.baseline ?? 0);
     patch(s.comparison?.proposal ?? 7);
@@ -456,16 +458,6 @@ export function Testing({
       })}
     </div>
   );
-  const summary = (
-    <div className="summary">
-      <span>{cases.length.toLocaleString()} scenarios</span>
-      <span className="bad">{before.failed} failed</span>
-      <ArrowRight />
-      <span className={after.failed ? "bad" : "good"}>
-        {after.failed} failed in proposal
-      </span>
-    </div>
-  );
   return (
     <>
       <div className="suiteNav">
@@ -476,6 +468,7 @@ export function Testing({
               <button
                 key={name}
                 className={page === i ? "active" : ""}
+                aria-current={page === i ? "page" : undefined}
                 onClick={() => go(i)}
               >
                 <Icon />
@@ -488,7 +481,7 @@ export function Testing({
           New suite
         </button>
       </div>
-      <div className="suiteBody">
+      <div className={"suiteBody view-" + page}>
         <div className="heading">
           <div>
             <small>
@@ -511,7 +504,7 @@ export function Testing({
             </button>
           </div>
         </div>
-        {settings.plan && (
+        {settings.plan && page !== 0 && page !== 2 && (
           <details className="coverage">
             <summary>
               Modeled Jira paths · {settings.plan.paths.length} routes ·{" "}
@@ -574,7 +567,12 @@ export function Testing({
                   <h2>
                     {chosen === undefined && example
                       ? titles[finding]
-                      : "Scenario " + c.id}
+                      : settings.plan &&
+                          !settings.plan.paths[
+                            (c.id - 1) % settings.plan.paths.length
+                          ].reviewed
+                        ? "Review stage skipped"
+                        : "Scenario " + c.id}
                   </h2>
                   <small>
                     {profile.prefix}-{c.id} · {magnitude(settings, c.amount)} ·{" "}
@@ -622,6 +620,59 @@ export function Testing({
                   {notice} ×
                 </button>
               )}
+              <div className="transport">
+                {diff >= 0 && (
+                  <button
+                    className="jumpChange"
+                    onClick={() => {
+                      play(false);
+                      seek(diff);
+                    }}
+                  >
+                    <GitFork />
+                    First change · {diff + 1}
+                  </button>
+                )}
+                <button aria-label="Restart" onClick={() => seek(0)}>
+                  <RotateCcw />
+                </button>
+                <button
+                  aria-label="Previous"
+                  disabled={!pos}
+                  onClick={() => seek(pos - 1)}
+                >
+                  <SkipBack />
+                </button>
+                <button
+                  className="primary"
+                  aria-label="Play or pause"
+                  onClick={() => {
+                    if (pos === timeline.length - 1) seek(0);
+                    play(!playing);
+                  }}
+                >
+                  {playing ? <Pause /> : <Play />}
+                </button>
+                <button
+                  aria-label="Next"
+                  disabled={pos === timeline.length - 1}
+                  onClick={() => seek(pos + 1)}
+                >
+                  <SkipForward />
+                </button>
+                <input
+                  aria-label="Event"
+                  type="range"
+                  min={0}
+                  max={timeline.length - 1}
+                  value={pos}
+                  onChange={(e) => {
+                    play(false);
+                    seek(+e.target.value);
+                  }}
+                />{" "}
+                {pos + 1} / {timeline.length}
+              </div>
               <div className="canvas">
                 {[a, b].map((trace, lane) => {
                   const fail = trace
@@ -759,47 +810,6 @@ export function Testing({
                   </button>
                 ))}
               </div>
-              <div className="transport">
-                <button aria-label="Restart" onClick={() => seek(0)}>
-                  <RotateCcw />
-                </button>
-                <button
-                  aria-label="Previous"
-                  disabled={!pos}
-                  onClick={() => seek(pos - 1)}
-                >
-                  <SkipBack />
-                </button>
-                <button
-                  className="primary"
-                  aria-label="Play or pause"
-                  onClick={() => {
-                    if (pos === timeline.length - 1) seek(0);
-                    play(!playing);
-                  }}
-                >
-                  {playing ? <Pause /> : <Play />}
-                </button>
-                <button
-                  aria-label="Next"
-                  disabled={pos === timeline.length - 1}
-                  onClick={() => seek(pos + 1)}
-                >
-                  <SkipForward />
-                </button>
-                <input
-                  aria-label="Event"
-                  type="range"
-                  min={0}
-                  max={timeline.length - 1}
-                  value={pos}
-                  onChange={(e) => {
-                    play(false);
-                    seek(+e.target.value);
-                  }}
-                />{" "}
-                {pos + 1} / {timeline.length}
-              </div>
               <div className="reason">
                 <GitFork />
                 <div>
@@ -828,100 +838,155 @@ export function Testing({
           </div>
         )}
         <div hidden={page !== 0}>
-          <div className="columns">
-            <section>
-              <div className="decision" data-status={decision.decision}>
-                <small>Release assessment · {profile.name}</small>
-                <h2>{decision.decision}</h2>
-                {after.findings.map(
-                  (f, i) =>
-                    f.count > 0 && (
-                      <div key={i}>
-                        {f.count} affected · {guards[i]}
-                      </div>
-                    ),
-                )}
-                {decision.unresolved.length > 0 ? (
-                  <p>
-                    Verify before release · {decision.unresolved.join(" · ")}
-                  </p>
-                ) : (
-                  <p>Simulation only. No Jira changes applied.</p>
-                )}
+          <div className="releaseBoard">
+            <div className="scoreBand">
+              <div>
+                <small>
+                  {baseline ? "Pinned baseline" : "Baseline · No guards"}
+                </small>
+                <strong>
+                  {before.failed.toLocaleString()} <span>failed</span>
+                </strong>
+                <progress value={before.failed} max={cases.length} />
               </div>
-              <h2>Guard impact</h2>
-              <small>
-                {baseline
-                  ? "Pinned baseline · " +
-                    guards.filter((_, i) => baseline & (1 << i)).join(" + ")
-                  : "Baseline · No guards"}{" "}
-                · Seed {settings.seed}
-              </small>
-              {summary}
-              <div className="impact">
+              <ArrowRight />
+              <div className={after.failed ? "unsafe" : "clean"}>
+                <small>
+                  Proposed guards ·{" "}
+                  {[1, 2, 4].filter((bit) => mask & bit).length} of 3 enabled
+                </small>
+                <strong>{after.failed} failed in proposal</strong>
+                <progress value={after.failed} max={cases.length} />
+              </div>
+              <div className="releaseNext">
+                <small>
+                  {cases.length.toLocaleString()} generated scenarios ·{" "}
+                  {profile.name}
+                </small>
+                <strong>
+                  {after.failed
+                    ? "Hold for fixes"
+                    : decision.unresolved.length
+                      ? "Verify before release"
+                      : "Policy checks passed"}
+                </strong>
                 <span>
-                  <b>{after.held}</b>held for review
-                </span>
-                <span>
-                  <b>{after.suppressed}</b>duplicates suppressed
-                </span>
-                <span>
-                  <b>{after.redacted}</b>copies redacted
+                  {after.failed
+                    ? "Replay the remaining violations before release."
+                    : decision.unresolved.length
+                      ? "Modeled checks passed. Live evidence is incomplete."
+                      : "Model only. No changes applied to Jira."}
                 </span>
               </div>
-              <small>
-                Simulated tasks {stats.tasks.join(" → ")} · Exposed copies{" "}
-                {stats.exposures.join(" → ")}. Holds stop processing.
-              </small>
-              {findings}
-              <p>
-                {stats.fixed} fixed · {stats.newCases} new · {stats.remaining}{" "}
-                remaining
-              </p>
-              <p className="validChecks">
-                {stats.validControls ? (
-                  <>
-                    <b>
-                      {stats.validControlsHeld} of {stats.validControls} valid
-                      controls held
-                    </b>{" "}
-                    · Independent review on time, one delivery, internal
-                    audience.
-                  </>
-                ) : (
-                  "No valid controls sampled. Increase scenario count or check review routes."
+            </div>
+            <div className="columns resultGrid">
+              <section>
+                <div className="splitTitle">
+                  <h2>Guard impact</h2>
+                  <span>
+                    {stats.newCases} new · {stats.remaining} remaining
+                  </span>
+                </div>
+                <p className="explainer">
+                  Choose a finding to replay. A scenario can break more than one
+                  rule.
+                </p>
+                {findings}
+                <div className="impact">
+                  <span>
+                    <b>{after.held}</b>held for review
+                  </span>
+                  <span>
+                    <b>{after.suppressed}</b>duplicates suppressed
+                  </span>
+                  <span>
+                    <b>{after.redacted}</b>copies redacted
+                  </span>
+                </div>
+                <small>
+                  Simulated tasks {stats.tasks.join(" → ")} · Exposed copies{" "}
+                  {stats.exposures.join(" → ")}. Holds stop processing.
+                </small>
+                <p className="validChecks">
+                  {stats.validControls ? (
+                    <>
+                      <b>
+                        {stats.validControlsHeld} of {stats.validControls} valid
+                        controls held
+                      </b>{" "}
+                      · Independent review on time, one delivery, internal
+                      audience.
+                    </>
+                  ) : (
+                    "No valid controls sampled. Increase the suite size or check review routes."
+                  )}
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    const i = before.findings.findIndex(
+                      (v, j) => v.count || after.findings[j].count,
+                    );
+                    if (i >= 0) open(i);
+                    else go(2);
+                  }}
+                >
+                  Open Time Travel <ArrowRight />
+                </button>
+                <button onClick={() => go(4)}>Review proposed fixes</button>
+              </section>
+              <section>
+                <h2>Proposed guards</h2>
+                <p className="explainer">
+                  Compare the same inputs from event one. These choices only
+                  affect tests.
+                </p>
+                {controls}
+                {baseline !== 0 && (
+                  <small>
+                    Pinned:{" "}
+                    {guards.filter((_, i) => baseline & (1 << i)).join(" + ")}
+                  </small>
                 )}
-              </p>
-              {controls}
-            </section>
-            <section>
-              <h2>Test scope</h2>
-              <p role="status">{sync}</p>
-              <Scope settings={settings} />
-              <WatchButton
-                settings={settings}
-                mask={mask}
-                baseline={baseline}
-              />
-              <hr />
-              <h3>Investigate a failure</h3>
-              <p>
-                Open any finding to step through the baseline and proposal.
-                Change one guard at the selected event to isolate its effect.
-              </p>
-              <button className="outline" onClick={() => go(2)}>
-                Open Time Travel
-              </button>
-              <button onClick={() => go(4)}>Review proposed fixes</button>
-              <hr />
-              <h3>Test configuration</h3>
-              <p>
-                {settings.reviewer} · {descriptor(settings).unit}{" "}
-                {settings.limit}
-              </p>
-              <button onClick={() => go(1)}>Edit test settings</button>
-              <button onClick={() => go(3)}>Check disclosure</button>
-            </section>
+                <WatchButton
+                  settings={settings}
+                  mask={mask}
+                  baseline={baseline}
+                />
+                {decision.unresolved.length > 0 && (
+                  <div className="releaseTasks">
+                    <h3>
+                      <ShieldCheck /> Still unverified
+                    </h3>
+                    {decision.unresolved.map((task) => (
+                      <details key={task}>
+                        <summary>{task}</summary>
+                        <p>
+                          {task.includes("permission")
+                            ? "Try the transition as both a requester and an independent reviewer in a test project. Check who can reach Done."
+                            : task.includes("Trigger")
+                              ? "Run one controlled delivery and inspect the rule’s audit log. Confirm the trigger and actor."
+                              : task.includes("description")
+                                ? "Enter non-sensitive text and compare recipients in Security Center."
+                                : task.includes("routes")
+                                  ? "Raise the test count to include each imported route."
+                                  : task.includes("export")
+                                    ? "In Workflow paths, load the saved Automation rule JSON to compare its actions."
+                                    : "Confirm the reviewer, transition rules and destination access with a Jira administrator."}
+                        </p>
+                      </details>
+                    ))}
+                  </div>
+                )}
+                <details className="scopePanel">
+                  <summary>Test scope and assumptions</summary>
+                  <Scope settings={settings} />
+                </details>
+                <p role="status">{sync}</p>
+                <button onClick={() => go(1)}>Edit test settings</button>
+                <button onClick={() => go(3)}>Check disclosure</button>
+              </section>
+            </div>
           </div>
           <fieldset disabled={!loaded || saving} className="savedChecks">
             <small role="status">{checksStatus}</small>
@@ -1160,7 +1225,7 @@ export function Testing({
                 Use fictional text only. Text stays local unless you explicitly
                 send it to Rovo.
               </p>
-              {settings.sensitivity !== undefined && (
+              {settings.sensitivity !== undefined && !settings.note && (
                 <p className="coverage">
                   Restored suite ·{" "}
                   {!settings.contentChecked
@@ -1193,7 +1258,11 @@ export function Testing({
                 Source description
                 <textarea
                   value={draft.note}
-                  onChange={(e) => edit({ ...draft, note: e.target.value })}
+                  maxLength={800}
+                  onChange={(e) => {
+                    restrictText(undefined);
+                    edit({ ...draft, note: e.target.value });
+                  }}
                 />
               </label>
               <button
@@ -1204,7 +1273,10 @@ export function Testing({
                     note: draft.note,
                     aliases: draft.aliases,
                     audience: draft.audience,
-                    sensitivity: undefined,
+                    sensitivity:
+                      sensitiveText === draft.note && !!draft.note.trim()
+                        ? true
+                        : undefined,
                     contentChecked: undefined,
                   })
                 }
@@ -1213,7 +1285,12 @@ export function Testing({
               </button>
             </section>
             <section>
-              <Disclosure key={draft.profile} draft={draft} />
+              <Disclosure
+                key={draft.profile}
+                draft={draft}
+                restricted={sensitiveText === draft.note}
+                mark={(v) => restrictText(v ? draft.note : undefined)}
+              />
             </section>
           </div>
         )}
@@ -1345,7 +1422,8 @@ function Scope({ settings: s }: { settings: Settings }) {
     <>
       <p>
         {s.plan?.name ?? descriptor(s).name} · {s.plan?.paths.length ?? 1}{" "}
-        routes · {s.burst} maximum deliveries
+        {s.plan?.paths.length && s.plan.paths.length > 1 ? "routes" : "route"} ·{" "}
+        {s.burst} maximum deliveries
       </p>
       <p>
         Generated inputs test the selected policy. No Jira actions run here. The

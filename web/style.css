@@ -1675,3 +1675,319 @@ body:has(.suiteBody) header {
     flex-wrap: wrap;
   }
 }
+
+.releaseBoard {
+  --ink: #142343;
+  --cool: #007862;
+  --danger: #b63048;
+}
+.scoreBand {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr 1.35fr;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 30px;
+  border-radius: 16px;
+  background: linear-gradient(112deg, #17294a, #222657 78%, #322a68);
+  color: white;
+  margin-bottom: 20px;
+  box-shadow: 0 6px 14px #1b21490c;
+}
+.scoreBand > div {
+  min-width: 0;
+}
+.scoreBand small,
+.scoreBand .releaseNext span {
+  display: block;
+  font-size: 13px;
+  color: #d4dbf6;
+  line-height: 1.5;
+}
+.scoreBand strong {
+  display: block;
+  font-size: clamp(18px, 1.7vw, 28px);
+  letter-spacing: -0.035em;
+  font-weight: 630;
+  margin: 6px 0;
+}
+.scoreBand progress {
+  width: 100%;
+  height: 6px;
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  border: none;
+  appearance: none;
+  margin-top: 12px;
+}
+.scoreBand progress::-webkit-progress-bar {
+  background: #ffffff2d;
+}
+.scoreBand progress::-webkit-progress-value {
+  background: #ff9aa1;
+}
+.scoreBand .clean strong {
+  color: #8bf4ce;
+}
+.scoreBand .clean progress::-webkit-progress-bar {
+  background: #70e5c378;
+}
+.scoreBand .releaseNext {
+  border-left: 1px solid #ffffff33;
+  padding-left: 24px;
+}
+.resultGrid {
+  grid-template-columns: 1.3fr 1fr;
+  align-items: start;
+}
+.releaseBoard .resultGrid section {
+  padding: clamp(18px, 2vw, 28px);
+}
+.splitTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.splitTitle span,
+.releaseBoard .explainer,
+.releaseBoard p[role="status"] {
+  color: #516482;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.releaseBoard .findings {
+  margin: 18px 0;
+  display: grid;
+  gap: 9px;
+}
+.releaseBoard .findings button {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #dde2ee;
+  background: #fcfdff;
+  border-radius: 10px;
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+}
+.releaseBoard .findings button:not(:disabled):hover {
+  background: #f4f2ff;
+  border-color: #aa9eff;
+}
+.releaseBoard .findings button > svg:first-child {
+  color: var(--purple);
+  width: 35px;
+  height: 35px;
+  background: #efedff;
+  border-radius: 10px;
+  padding: 8px;
+}
+.releaseBoard .findings button span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+.releaseBoard .findings small {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  color: #4b5873;
+}
+.releaseBoard .impact {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  margin: 15px 0 0;
+}
+.releaseBoard .validChecks {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f0f6fa;
+  color: #34476a;
+  font-size: 13px;
+}
+.releaseBoard .switches label {
+  background: #f6f7fb;
+  margin: 7px 0;
+  border-radius: 8px;
+  padding: 12px;
+  gap: 10px;
+}
+.releaseTasks {
+  background: #fff7e4;
+  border-radius: 10px;
+  padding: 16px 18px;
+  color: #784800;
+  margin: 18px 0;
+}
+.releaseTasks details,
+.scopePanel {
+  padding: 8px 0;
+  font-size: 13px;
+}
+.releaseTasks summary,
+.scopePanel summary {
+  cursor: pointer;
+  font-weight: 540;
+}
+.releaseTasks p {
+  margin: 8px 0 0;
+  color: #654821;
+  font-size: 13px;
+}
+.view-2 .heading {
+  display: none;
+}
+.view-2 .workbench {
+  margin-top: 16px;
+}
+.viewer .branchView {
+  margin: 0;
+  padding: 10px 18px;
+  background: #f9faff;
+}
+.viewer .branchActions {
+  margin: 0;
+}
+.viewer .states {
+  margin: 4px 0 0;
+}
+.viewer .states b {
+  display: inline;
+  margin-right: 6px;
+}
+.viewer .transport {
+  padding: 9px 20px;
+  background: #fff;
+}
+.viewer .bar {
+  padding: 16px 20px;
+}
+.viewer .bar h2 {
+  font-size: 20px;
+}
+.viewer .branchView svg[role="img"] {
+  max-height: 76px;
+}
+.viewer .canvas {
+  padding: 14px 3% 20px;
+  gap: 4%;
+}
+.viewer .lane {
+  gap: 12px;
+}
+.viewer .node {
+  min-height: 76px;
+  padding: 10px 12px;
+}
+.viewer .node + .node:before {
+  height: 13px;
+}
+.viewer .node.now.error {
+  background: #fff3f4;
+}
+.viewer .node.now.safe {
+  background: #ebfbf6;
+}
+.viewer .reason {
+  background: #f6f5ff;
+  padding: 16px 20px;
+}
+.viewer .branchView circle {
+  transition: fill 0.22s;
+}
+@media (max-width: 960px) {
+  .scoreBand {
+    grid-template-columns: 1fr auto 1fr;
+    padding: 18px;
+    gap: 12px;
+  }
+  .scoreBand .releaseNext {
+    grid-column: 1/-1;
+    border: 0;
+    padding: 10px 0 0;
+    border-top: 1px solid #ffffff33;
+  }
+  .resultGrid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 660px) {
+  .viewer .bar,
+  .viewer .transport {
+    flex-wrap: wrap;
+  }
+  .viewer .states {
+    grid-template-columns: 1fr;
+  }
+  .viewer .node {
+    padding: 8px;
+  }
+  .scoreBand strong {
+    font-size: 17px;
+  }
+  .scoreBand small {
+    font-size: 12px;
+  }
+  .releaseBoard .findings button span {
+    display: block;
+  }
+  .releaseBoard .findings button small {
+    margin-top: 6px;
+  }
+  .view-2 .viewer {
+    order: -1;
+  }
+}
+
+.humanReview {
+  padding: 12px 16px;
+  border-radius: 9px;
+  margin-top: 20px;
+  background: #f2f1ff;
+}
+.columns .humanReview label {
+  margin: 4px 0 8px;
+}
+.humanReview small {
+  line-height: 1.55;
+}
+
+.watchPanel .newEdge {
+  display: block;
+  margin-top: 6px;
+  color: #3e5273;
+  font-size: 13px;
+}
+.watchPanel details[open] > div {
+  max-height: 52vh;
+  overflow: auto;
+}
+.watchPanel details > div button {
+  margin-block: 6px;
+}
+
+.viewer .jumpChange {
+  width: auto;
+  flex-shrink: 0;
+  background: #f1efff;
+  color: #4937b4;
+  gap: 6px;
+  font-weight: 600;
+  margin-right: 8px;
+  padding-inline: 12px;
+}
+.viewer .transport input {
+  min-width: 45px;
+}
+@media (max-width: 940px) {
+  .viewer .jumpChange {
+    display: none;
+  }
+}

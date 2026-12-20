@@ -42,6 +42,7 @@ try {
         source: offline ? "Supplied Jira response" : "Current Jira workflow",
         changed: r.changed,
         newBypasses: r.bypass,
+        addedTransitionLinks: r.addedEdges,
         lostReviewedRoutes: r.lost,
         scenarios: r.settings.count,
         modeledFailures: r.failed,

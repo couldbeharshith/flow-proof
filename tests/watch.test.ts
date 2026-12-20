@@ -33,6 +33,9 @@ test("watch finds a new route even when the modeled guard prevents all releases"
     edges: [...w.edges, { from: "1", to: "3", name: "Fast track" }],
   });
   expect(result.bypass).toBe(1);
+  expect(result.transitions).toEqual([
+    { name: "Fast track", from: "Intake", to: "Shipped" },
+  ]);
   expect(result.failed).toBe(0);
   expect(result.blocked).toBe(true);
   expect(result.route).toEqual(["Intake", "Shipped"]);

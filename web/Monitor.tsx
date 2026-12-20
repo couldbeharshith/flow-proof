@@ -27,6 +27,7 @@ export function WatchButton({
   mask: number;
   baseline: number;
 }) {
+  const [confirming, confirmReplace] = useState(false);
   const { current, update, busy } = useContext(WatchContext);
   const source = settings.plan?.source;
   if (!source?.review) return null;
@@ -41,24 +42,27 @@ export function WatchButton({
         className="outline"
         disabled={busy}
         onClick={() => {
-          if (
-            current &&
-            !window.confirm(
-              "Replace your watched workflow and its reference tests with this version?",
-            )
-          )
+          if (current && !confirming) {
+            confirmReplace(true);
             return;
+          }
+          confirmReplace(false);
           update({ start: { ...safe, plan: { ...safe.plan, source } } });
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       >
         <Radio />
-        {current
-          ? matches
-            ? "Update watch baseline"
-            : "Replace watched workflow"
-          : "Watch this workflow"}
+        {confirming
+          ? "Confirm replacement"
+          : current
+            ? matches
+              ? "Update watch baseline"
+              : "Replace watched workflow"
+            : "Watch this workflow"}
       </button>
+      {confirming && (
+        <button onClick={() => confirmReplace(false)}>Cancel</button>
+      )}
       <small>
         Save this policy and check Jira when FlowProof opens and every minute
         while visible. One watch per account.
@@ -116,7 +120,41 @@ export function WatchProvider({
       document.removeEventListener("visibilitychange", poll);
     };
   }, [data, error, update]);
+  const [removing, askRemove] = useState(false);
   const r = data?.result;
+  function downloadReview() {
+    if (!r || !data) return;
+    const lines = [
+      "FlowProof | Workflow change review",
+      r.blocked
+        ? "HOLD · investigate before release"
+        : "VERIFY · live permissions and rules still need review",
+      "Run #" + r.settings.seed + " · " + r.settings.count + " generated cases",
+      "Added routes: " +
+        r.added +
+        " · New bypasses: " +
+        r.bypass +
+        " · Lost reviewed routes: " +
+        r.lost,
+      "Modeled failures: " + r.previous + " before, " + r.failed + " now.",
+      "New transition links: " + r.addedEdges,
+      "",
+      "Reviewer checklist",
+      "[ ] Confirm every intended completion path visits the required stage.",
+      "[ ] Test one requester and one independent approver in an isolated project.",
+      "[ ] Confirm the automation trigger, actor and destination in the audit log.",
+      "[ ] Rerun after the change. Investigate any remaining unverified behavior.",
+      "",
+      "Bounded path comparison only. Automation effects and policy settings come from the watch. No Jira settings changed by this check.",
+    ];
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([lines.join("\n")], { type: "text/plain" }),
+    );
+    a.download = "flowproof-review-" + r.settings.seed + ".txt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
   return (
     <WatchContext.Provider value={{ current: data?.contract, busy, update }}>
       {error ? (
@@ -128,10 +166,13 @@ export function WatchProvider({
           <button
             disabled={busy}
             onClick={() => {
-              if (confirm("Remove saved watch?")) update({ stop: true });
+              if (removing) {
+                askRemove(false);
+                update({ stop: true });
+              } else askRemove(true);
             }}
           >
-            Remove watch
+            {removing ? "Confirm removal" : "Remove watch"}
           </button>
         </div>
       ) : (
@@ -146,7 +187,7 @@ export function WatchProvider({
               <strong>
                 <Radio />{" "}
                 {r.blocked
-                  ? "Release blocked"
+                  ? "Hold release"
                   : r.changed
                     ? "Workflow changed"
                     : "Watching Jira"}{" "}
@@ -154,13 +195,27 @@ export function WatchProvider({
               </strong>
               <small>
                 {checked} · {r.settings.count.toLocaleString()} scenarios
-                checked · {r.failed} proposal failures · Review stage:{" "}
+                checked · {r.failed} modeled failures · Review stage:{" "}
                 {r.reviewName}
               </small>
               {r.changed && (
                 <p>
-                  {r.bypass} new bypasses · {r.lost} reviewed routes lost ·{" "}
-                  {r.added} new routes{r.route && <b>{r.route.join(" → ")}</b>}
+                  {r.bypass} new {r.bypass === 1 ? "bypass" : "bypasses"} ·{" "}
+                  {r.lost} reviewed {r.lost === 1 ? "route" : "routes"} lost ·{" "}
+                  {r.added} new {r.added === 1 ? "route" : "routes"}
+                  {r.route && (
+                    <b>
+                      {r.route.join(" → ")} skips {r.reviewName}
+                    </b>
+                  )}
+                  {r.transitions.map((e, i) => (
+                    <span className="newEdge" key={i}>
+                      Added · {e.name} · {e.from} → {e.to}
+                    </span>
+                  ))}
+                  {r.addedEdges > 10 && (
+                    <span>Plus {r.addedEdges - 10} additional links</span>
+                  )}
                 </p>
               )}
             </div>
@@ -220,6 +275,9 @@ export function WatchProvider({
                     <Download />
                     Download CI baseline
                   </button>
+                  <button onClick={downloadReview}>
+                    Download review notes
+                  </button>
                   <small>
                     Private workflow and stage IDs included. Run{" "}
                     <code>bun run check:jira flowproof-watch.json</code> with
@@ -228,16 +286,17 @@ export function WatchProvider({
                   <button
                     disabled={busy}
                     onClick={() => {
-                      if (
-                        confirm(
-                          "Stop watching this workflow and remove its saved baseline?",
-                        )
-                      )
+                      if (removing) {
+                        askRemove(false);
                         update({ stop: true });
+                      } else askRemove(true);
                     }}
                   >
-                    Stop watching
+                    {removing ? "Confirm removal" : "Stop watching"}
                   </button>
+                  {removing && (
+                    <button onClick={() => askRemove(false)}>Cancel</button>
+                  )}
                 </div>
               </details>
             </div>

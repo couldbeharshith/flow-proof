@@ -53,6 +53,23 @@ try {
     await click("Add checks from this run");
     await click("Open Time Travel");
     await check();
+    await click("Security Center");
+    await p
+      .getByLabel("Source description")
+      .fill("Their anniversary unlocks the private agreement.");
+    await p.getByText(/None detected/).waitFor();
+    await p.getByLabel("Treat this description as restricted").check();
+    await click("Apply to simulation");
+    await p
+      .getByRole("button", { name: /Restricted disclosure/ })
+      .first()
+      .waitFor();
+    assert(
+      await p
+        .getByRole("button", { name: /Restricted disclosure/ })
+        .first()
+        .isEnabled(),
+    );
     await click("Review history");
     await p.getByText("Review completed work").waitFor();
     await check();
