@@ -28,6 +28,10 @@ export function snapshot(s: Settings): Settings {
       ? s.order
       : "Mixed",
     audience: s.audience === "Public" ? "Public" : p.team,
+    contentChecked:
+      s.contentChecked === undefined
+        ? !!s.note?.trim()
+        : s.contentChecked === true,
     sensitivity:
       typeof s.sensitivity === "boolean"
         ? s.sensitivity

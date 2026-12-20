@@ -29,9 +29,11 @@ try {
     await p.goto("http://127.0.0.1:5274");
     await p.getByText("Test a workflow change").waitFor();
     await check();
-    assert.equal(await p.getByLabel("Policy family").inputValue(),"");
+    assert.equal(await p.getByLabel("Policy family").inputValue(), "");
     await p.getByLabel("Policy family").selectOption("payment");
-    await p.getByLabel("Text to test for disclosure").fill("Vendor bank details");
+    await p
+      .getByLabel("Text to test for disclosure")
+      .fill("Vendor bank details");
     await click("Run 1,000 tests");
     await p.getByText("Guard impact").waitFor();
     await check();

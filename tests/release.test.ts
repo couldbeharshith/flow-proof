@@ -129,3 +129,41 @@ test("balanced synthetic controls for concept rules", () => {
     expect(concepts(note).length).toBeGreaterThan(0);
   for (const note of negatives) expect(concepts(note)).toEqual([]);
 });
+
+test("every imported route exercises review thresholds independently of route count", () => {
+  for (const n of [3, 4, 12])
+    for (const profile of Object.keys(profiles) as Profile[]) {
+      const settings = {
+        ...sample,
+        profile,
+        limit: profiles[profile].limit,
+        reviewer: profiles[profile].reviewer,
+        plan: {
+          name: "workflow",
+          unknown: [],
+          create: true,
+          copy: true,
+          paths: Array.from({ length: n }, (_, i) => ({
+            names: ["Open", "Closed"],
+            reviewed: i !== 0,
+          })),
+        },
+      };
+      const cases = generate(settings),
+        outcomes = run(settings, 0, cases);
+      expect(outcomes.failures[0] & 1).toBe(1);
+      expect(outcomes.controls).toBeGreaterThan(0);
+      for (let i = 0; i < n; i++) {
+        const route = cases.filter((_, j) => j % n === i);
+        expect(route[0].amount).toBe(settings.limit);
+        expect(route.some((c) => c.deliveries === settings.burst)).toBeTrue();
+      }
+    }
+});
+test("blank text is unverified across saved policy runs", () => {
+  const safe = snapshot(testDefaults);
+  expect(gate(safe, 0).decision).toBe("Unverified");
+  expect(
+    gate(snapshot({ ...testDefaults, note: "ordinary task" }), 0).decision,
+  ).toBe("Simulation clear");
+});

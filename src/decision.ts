@@ -61,6 +61,8 @@ export function gate(s: Settings, failed: number) {
         ]),
       )
     : [];
+  if (s.plan?.copy !== false && !(s.contentChecked ?? s.note.trim()))
+    unresolved.push("No description tested for disclosure");
   if (s.plan && s.plan.paths.length > s.count)
     unresolved.push("Unexercised routes");
   return {

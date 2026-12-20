@@ -132,7 +132,6 @@ function App() {
             />
           ) : (
             <SuiteSetup
-              key={plan ? JSON.stringify(plan) : "empty"}
               plan={plan}
               clear={() => attach(undefined)}
               browse={() => go(1)}

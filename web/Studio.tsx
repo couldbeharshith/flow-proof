@@ -46,7 +46,7 @@ export function Studio({
     ...(rules?.unknown ?? ["No automation export supplied"]),
   ];
   return (
-    <section>
+    <section className="workflowImport">
       <h2>Workflow paths</h2>
       <p>
         Load a Jira workflow and map its review step. Inspect the shortest route

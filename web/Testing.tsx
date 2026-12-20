@@ -948,6 +948,7 @@ export function Testing({
                       note: p.note,
                       aliases: p.aliases,
                       sensitivity: undefined,
+                      contentChecked: undefined,
                     });
                   }}
                 >
@@ -1067,9 +1068,11 @@ export function Testing({
                   #{h.seed} · {h.count} cases · {magnitude(h, h.limit)} ·{" "}
                   {h.burst} deliveries · {h.plan ? "Jira" : "Policy"} ·{" "}
                   {h.order} ·{" "}
-                  {h.sensitivity && h.audience !== "Public"
-                    ? "Restricted"
-                    : "Open"}
+                  {!h.contentChecked
+                    ? "Text untested"
+                    : h.sensitivity && h.audience !== "Public"
+                      ? "Restricted"
+                      : "Open"}
                 </button>
               ))}
             </section>
@@ -1095,9 +1098,13 @@ export function Testing({
               {settings.sensitivity !== undefined && (
                 <p className="coverage">
                   Restored suite ·{" "}
-                  {settings.sensitivity ? "sensitive" : "no match"}. Original
-                  text was removed. Applying the example below replaces the
-                  saved decision for this run.
+                  {!settings.contentChecked
+                    ? "no description tested"
+                    : settings.sensitivity
+                      ? "sensitive"
+                      : "no match"}
+                  . Original text was removed. Applying the example below
+                  replaces the saved decision for this run.
                 </p>
               )}
               <label>
@@ -1133,6 +1140,7 @@ export function Testing({
                     aliases: draft.aliases,
                     audience: draft.audience,
                     sensitivity: undefined,
+                    contentChecked: undefined,
                   })
                 }
               >
@@ -1285,13 +1293,11 @@ function Scope({ settings: s }: { settings: Settings }) {
         ·{" "}
         {s.plan?.copy === false ? "Copy excluded" : "Description copy included"}
       </p>
-      {s.plan?.copy !== false &&
-        !s.note.trim() &&
-        s.sensitivity === undefined && (
-          <p className="coverage">
-            Disclosure coverage needs a test description in Security Center.
-          </p>
-        )}
+      {s.plan?.copy !== false && !s.note.trim() && !s.contentChecked && (
+        <p className="coverage">
+          Disclosure coverage needs a test description in Security Center.
+        </p>
+      )}
       {s.plan && (
         <details>
           <summary>Review imported paths</summary>

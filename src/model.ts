@@ -25,6 +25,7 @@ export const testDefaults = {
   note: "",
   seed: 17,
   plan: undefined as Plan | undefined,
+  contentChecked: undefined as boolean | undefined,
   sensitivity: undefined as boolean | undefined,
   order: "Mixed",
 };
@@ -71,6 +72,35 @@ export function generate(s: Settings) {
         amount: limit,
         external: false,
       };
+    if (s.plan) {
+      const round = Math.floor(i / s.plan.paths.length);
+      const amount = [
+        limit,
+        limit - 1,
+        limit + 1,
+        1 + Math.floor(random() * p.max),
+      ][round % 4];
+      return {
+        ...c,
+        amount: Math.max(1, Math.min(p.max, amount)),
+        actor:
+          round === 0
+            ? s.reviewer
+            : round === 1
+              ? p.author
+              : round === 2
+                ? "No reviewer"
+                : c.actor === "Requester"
+                  ? p.author
+                  : c.actor === "Finance"
+                    ? s.reviewer
+                    : c.actor,
+        deliveries:
+          round % 3 === 0 ? s.burst : round % 3 === 1 ? 1 : c.deliveries,
+        external: round === 0 || c.external,
+        late: round === 0 ? false : c.late,
+      };
+    }
     const amount =
       s.profile === "payment" || !s.profile
         ? Math.max(1, Math.min(p.max, c.amount))

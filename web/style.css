@@ -1327,55 +1327,198 @@ form.runActions button {
   display: block;
 }
 
+:root {
+  --ink: #19263c;
+  --purple: #5140d8;
+  --muted: #55657d;
+  --line: #dce2eb;
+  color: var(--ink);
+  background: #f6f8fc;
+}
+header {
+  padding-inline: max(4%, calc((100% - 1112px) / 2));
+  gap: clamp(28px, 5vw, 72px);
+}
+main {
+  max-width: 1112px;
+  margin-block: 36px 54px;
+}
+main:has(.suiteBody) {
+  max-width: 1320px;
+}
+main section:not(.viewer, .edges, .comparison, .checks) {
+  padding: clamp(20px, 2.5vw, 32px);
+}
+section {
+  box-shadow: 0 2px 5px #27395b06;
+  border-radius: 12px;
+}
+section h2 {
+  line-height: 1.35;
+}
+.intro {
+  font-size: 15px;
+  margin: 9px 0 28px;
+}
 .setupGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 22px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: start;
 }
 .setup h2 {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
+  letter-spacing: -0.42px;
 }
 .setup h2 svg {
   color: var(--purple);
+  width: 21px;
+  height: 21px;
 }
-.setupGrid section {
-  margin-bottom: 18px;
+.builder p {
+  max-width: 57ch;
+  margin: 12px 0 20px;
 }
-.setupGrid section label {
-  flex-wrap: wrap;
-  gap: 12px;
+.builder hr {
+  margin-block: 27px;
 }
-.setupGrid form textarea {
+.builder label,
+.workflowImport label {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  font-weight: 570;
+  font-size: 13px;
+  margin: 18px 0 0;
+  line-height: 1.5;
+}
+.builder label:has(input[type="checkbox"]),
+.workflowImport label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+}
+.builder :is(input:not([type="checkbox"]), select, textarea),
+.workflowImport :is(input:not([type="checkbox"]), select) {
   width: 100%;
+  min-height: 43px;
+  font-size: 14px;
+  font-weight: 430;
+}
+.builder form textarea {
   min-height: 86px;
+  resize: vertical;
+}
+.builder small {
+  margin-top: 9px;
+}
+.builder form button,
+.workflowImport button {
+  margin-top: 16px;
+}
+.builder .primary {
+  padding: 12px 18px;
+  font-size: 14px;
+}
+.saved {
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.saved h2 {
+  color: var(--ink);
+}
+.saved p {
+  margin-bottom: 8px;
+}
+.savedRun {
+  width: 100%;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+.testGuide {
+  padding: 14px 6px;
+  min-width: 0;
+}
+.branchArt {
+  display: block;
+  width: 100%;
+  height: 122px;
+  padding: 7px 12px;
+  background: radial-gradient(#d4daec 1px, transparent 1px) 0 0/14px 14px;
+  margin-bottom: 26px;
 }
 .steps {
-  padding: 0;
   list-style: none;
-  counter-reset: steps;
+  padding: 0;
+  margin: 24px 0 4px;
 }
 .steps li {
-  position: relative;
-  padding: 6px 0 6px 42px;
-  counter-increment: steps;
+  display: flex;
+  gap: 16px;
+  padding: 0 0 18px;
+  line-height: 1.45;
 }
-.steps li:before {
-  content: counter(steps);
-  background: #eeebff;
-  color: #4734bf;
-  border-radius: 50%;
-  width: 27px;
-  height: 27px;
-  display: grid;
-  place-items: center;
-  position: absolute;
-  left: 0;
-  font-weight: 650;
+.steps svg,
+.safeNote svg {
+  width: 20px;
+  height: 20px;
+  color: #5f55c8;
+  margin-top: 1px;
 }
 .steps p {
-  margin-top: 6px;
+  margin: 4px 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.safeNote {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border-top: 1px solid var(--line);
+  padding-top: 19px;
+  line-height: 1.55;
+  font-size: 13px;
+  color: #405b65;
+}
+.safeNote svg {
+  color: #147961;
+}
+:focus-visible {
+  outline: 3px solid #8777f9;
+  outline-offset: 3px;
+}
+.workflowImport {
+  max-width: 950px;
+}
+.workflowImport label {
+  margin-top: 20px;
+}
+@media (max-width: 850px) {
+  main {
+    margin-block: 24px;
+  }
+  .setupGrid {
+    gap: 14px;
+  }
+  .testGuide {
+    padding: 12px;
+  }
+  .branchArt {
+    max-width: 380px;
+    height: 100px;
+  }
+  .builder button {
+    white-space: normal;
+  }
+  header {
+    padding-inline: 4%;
+    gap: 8px;
+  }
+  nav button {
+    padding: 14px 10px;
+  }
 }
 .suiteNav {
   display: flex;
@@ -1415,3 +1558,8 @@ form.runActions button {
     margin-bottom: 10px;
   }
 }
+.viewer .branchView{padding:14px clamp(14px,2vw,24px)}
+.viewer .branchActions{margin-bottom:12px}
+.viewer .states{margin-top:12px}
+body:has(.suiteBody) header{padding-inline:max(4%,calc((100% - 1320px)/2))}
+.suiteNav{margin-top:-12px}
