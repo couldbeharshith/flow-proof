@@ -1603,3 +1603,75 @@ body:has(.suiteBody) header {
 .transitionDraft h3 {
   margin: 0;
 }
+
+.watchPanel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 0 0 32px;
+  padding: 20px 24px;
+  background: white;
+  border: 1px solid var(--line);
+  border-left: 4px solid #078568;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.watchPanel.alert {
+  border-left-color: #d7374d;
+}
+.watchPanel.changed {
+  border-left-color: #d08908;
+}
+.watchPanel strong {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 16px;
+}
+.watchPanel small,
+.watchStart small {
+  display: block;
+  margin-top: 7px;
+  line-height: 1.55;
+}
+.watchPanel p {
+  margin: 10px 0 0;
+}
+.watchPanel b {
+  display: block;
+  margin-top: 8px;
+  color: #b22d44;
+}
+.watchPanel details {
+  position: relative;
+}
+.watchPanel details > div {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 18px;
+  box-shadow: 0 6px 24px #1a234522;
+  width: min(340px, 80vw);
+  border-radius: 10px;
+}
+.watchPanel summary {
+  cursor: pointer;
+  padding: 8px;
+}
+.watchStart {
+  margin: 18px 0;
+}
+@media (max-width: 700px) {
+  .watchPanel details > div {
+    position: static;
+    box-shadow: none;
+    width: auto;
+  }
+  .watchPanel .runActions {
+    flex-wrap: wrap;
+  }
+}

@@ -1,6 +1,7 @@
 import type { Workflow } from "./model";
 export type Path = { names: string[]; reviewed: boolean };
 export type Plan = {
+  source?: { id: string; revision: string; review: string };
   name: string;
   paths: Path[];
   unknown: string[];

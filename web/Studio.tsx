@@ -300,6 +300,15 @@ export function Studio({
               apply({
                 name: workflow.name + (candidate ? " · Proposed" : ""),
                 paths: routes,
+                source:
+                  !candidate && workflow.origin
+                    ? {
+                        ...workflow.origin,
+                        review:
+                          workflow.nodes.find((n) => n.id === review)
+                            ?.statusId ?? "",
+                      }
+                    : undefined,
                 unknown,
                 create: effect?.create ?? create,
                 copy: effect?.copy ?? copy,

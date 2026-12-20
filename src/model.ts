@@ -311,6 +311,7 @@ export function minimumGuards(settings: Settings, cases = generate(settings)) {
 }
 
 export type Workflow = {
+  origin?: { id: string; revision: string };
   name: string;
   nodes: { id: string; statusId?: string; name: string; done: boolean }[];
   edges: {

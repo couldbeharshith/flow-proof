@@ -21,3 +21,7 @@ Asking Rovo about a historical replay sends the numbered path and requirements. 
 ## Control and contact
 
 Contact your Jira administrator about permissions, removing Jira items or uninstalling FlowProof. Uninstallation is subject to Atlassian's Forge retention and recovery process. For access, correction, deletion or other privacy requests, contact [FlowProof support](https://github.com/couldbeharshith/flow-proof/issues). Issues are public. Request private follow-up without posting account IDs, site details, credentials or confidential material.
+
+## Optional workflow monitoring
+
+Each account can save one watch per installation. Forge retains the workflow and required status IDs, configuration and route fingerprints and sanitized test parameters until replaced or stopped. No status names, source descriptions or issue histories are saved in a watch. When FlowProof opens or is visible, it checks the current configuration with the viewer's Jira permissions. The optional CI download contains those identifiers and fingerprints. Keep it private. The separate CLI reads a supplied workflow response or calls the configured Jira site using credentials supplied by the operator.

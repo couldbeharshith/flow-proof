@@ -1,3 +1,5 @@
+import { watch, recheck, type Watch } from "./watch";
+import { decodeWorkflow } from "./workflow";
 import { importChecks, exportChecks } from "./regression";
 import * as suite from "./suiteTools";
 import api, { route } from "@forge/api";
@@ -148,45 +150,7 @@ async function readWorkflow(name: string) {
   const w = data.workflows?.[0];
   if (!w || data.workflows.length !== 1 || w.name !== name)
     throw Error("Workflow unavailable");
-  const result: Workflow = {
-    name: w.name,
-    nodes: w.statuses.map((item: any) => {
-      const status = data.statuses.find(
-        (s: any) => s.statusReference === item.statusReference,
-      );
-      return {
-        id: item.statusReference,
-        statusId: status?.id?.toString(),
-        name: status?.name ?? item.statusReference,
-        done: status?.statusCategory === "DONE",
-      };
-    }),
-    edges: w.transitions.flatMap((t: any) =>
-      (t.type === "INITIAL"
-        ? ["start"]
-        : t.type === "GLOBAL"
-          ? ["*"]
-          : (t.links ?? []).map((l: any) => l.fromStatusReference)
-      ).map((from: string) => ({
-        from,
-        to: t.toStatusReference,
-        name: t.name,
-        transitionId: t.id,
-        checks: [
-          ...(t.validators ?? []).map(
-            (v: any) => "Validator · " + (v.ruleKey ?? "custom"),
-          ),
-          ...(t.conditions?.conditions ?? []).map(
-            (v: any) => "Condition · " + (v.ruleKey ?? "group"),
-          ),
-          ...(t.conditions?.conditionGroups ?? []).map(
-            (v: any) => "Group · " + (v.operation ?? "nested"),
-          ),
-        ],
-      })),
-    ),
-  };
-  return result;
+  return decodeWorkflow(data);
 }
 resolver.define("transition", async ({ payload }) => {
   const { key } = payload;
@@ -605,6 +569,36 @@ async function protect(key: string, history = false, review = false) {
   else await kvs.set(id, receipt);
   return log(receipt);
 }
+resolver.define("monitor", async ({ context, payload }) => {
+  if (!context.accountId) throw Error("Sign in first");
+  const key = "watch-v1:" + context.accountId;
+  if (payload.stop === true) {
+    await kvs.delete(key);
+    return null;
+  }
+  const saved = await kvs.get<Watch>(key);
+  const source = payload.start?.plan?.source ?? saved?.source;
+  if (!source) return null;
+  if (typeof source.id !== "string" || !/^[-a-zA-Z0-9]{1,100}$/.test(source.id))
+    throw Error("Invalid workflow identifier");
+  const data = await json(
+    await api
+      .asUser()
+      .requestJira(route`/rest/api/3/workflows`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workflowIds: [source.id] }),
+      }),
+  );
+  const workflow = decodeWorkflow(data);
+  const contract = payload.start
+    ? watch(workflow, source, payload.start)
+    : saved;
+  if (!contract) return null;
+  const result = recheck(contract, workflow);
+  if (payload.start) await kvs.set(key, contract);
+  return { contract, result };
+});
 resolver.define("checks", async ({ context, payload }) => {
   if (!context.accountId) throw Error("Sign in to use checks.");
   const key = "expectations:" + context.accountId;

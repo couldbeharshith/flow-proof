@@ -1,3 +1,4 @@
+import { WatchProvider } from "./Monitor";
 import { Testing } from "./Testing";
 import { SuiteSetup } from "./SuiteSetup";
 import type { Plan } from "../src/import";
@@ -80,6 +81,7 @@ function Evidence({ issue }: { issue: string }) {
   );
 }
 function App() {
+  const [launchId, launch] = useState(0);
   const [plan, attach] = useState<Plan>(),
     [suite, runSuite] = useState<Settings>();
   const [page, go] = useState(3),
@@ -120,88 +122,101 @@ function App() {
         </nav>
       </header>
       <main>
-        <div hidden={page !== 3}>
-          {suite ? (
-            <Testing
-              initial={suite}
-              active={page === 3}
-              configure={() => {
-                runSuite(undefined);
-                window.scrollTo(0, 0);
-              }}
-            />
-          ) : (
-            <SuiteSetup
-              plan={plan}
-              clear={() => attach(undefined)}
-              browse={() => go(1)}
-              launch={(s) => {
-                runSuite(s);
-                window.scrollTo(0, 0);
-              }}
-            />
-          )}
-        </div>
-        <div hidden={page !== 0}>
-          <Backtest inspect={open} />
-        </div>
-        <div hidden={page !== 1}>
-          <h1>Inspect a Jira workflow</h1>
-          <p className="intro">
-            Check how work can reach completion and identify paths that need
-            closer review.
-          </p>
-          <Studio
-            apply={(p) => {
-              attach(p);
-              runSuite(undefined);
-              go(3);
-              window.scrollTo(0, 0);
-            }}
-          />
-        </div>
-        <div hidden={page !== 2}>
-          <h1>Inspect a work item</h1>
-          <p className="intro">
-            Review dependencies, check sensitive links and create a protected
-            follow-up.
-          </p>
-          <form
-            className="runActions"
-            onSubmit={(e) => {
-              e.preventDefault();
-              open(key);
-            }}
-          >
-            <label>
-              Jira issue key
-              <input
-                required
-                value={key}
-                pattern="[A-Z][A-Z0-9_]*-[0-9]+"
-                onChange={(e) => {
-                  set(e.target.value.toUpperCase().trim());
-                  inspect("");
+        <WatchProvider
+          open={(s) => {
+            runSuite(s);
+            launch((v) => v + 1);
+            go(3);
+            window.scrollTo(0, 0);
+          }}
+        >
+          <div hidden={page !== 3}>
+            {suite ? (
+              <Testing
+                key={launchId}
+                initial={suite}
+                active={page === 3}
+                configure={() => {
+                  runSuite(undefined);
+                  window.scrollTo(0, 0);
                 }}
               />
-            </label>
-            <button className="primary">
-              Inspect <ArrowRight />
-            </button>
-          </form>
-          {issue && (
-            <>
-              <Evidence key={"review" + issue + ":" + revision} issue={issue} />
-              <div className="columns" key={issue}>
-                <Live key={revision} issue={issue} />
-                <section>
-                  <h2>ContextVault</h2>
-                  <Vault refresh={reload} issue={issue} />
-                </section>
-              </div>
-            </>
-          )}
-        </div>
+            ) : (
+              <SuiteSetup
+                plan={plan}
+                clear={() => attach(undefined)}
+                browse={() => go(1)}
+                launch={(s) => {
+                  runSuite(s);
+                  window.scrollTo(0, 0);
+                }}
+              />
+            )}
+          </div>
+          <div hidden={page !== 0}>
+            <Backtest inspect={open} />
+          </div>
+          <div hidden={page !== 1}>
+            <h1>Inspect a Jira workflow</h1>
+            <p className="intro">
+              Check how work can reach completion and identify paths that need
+              closer review.
+            </p>
+            <Studio
+              apply={(p) => {
+                attach(p);
+                runSuite(undefined);
+                go(3);
+                window.scrollTo(0, 0);
+              }}
+            />
+          </div>
+          <div hidden={page !== 2}>
+            <h1>Inspect a work item</h1>
+            <p className="intro">
+              Review dependencies, check sensitive links and create a protected
+              follow-up.
+            </p>
+            <form
+              className="runActions"
+              onSubmit={(e) => {
+                e.preventDefault();
+                open(key);
+              }}
+            >
+              <label>
+                Jira issue key
+                <input
+                  required
+                  value={key}
+                  pattern="[A-Z][A-Z0-9_]*-[0-9]+"
+                  onChange={(e) => {
+                    set(e.target.value.toUpperCase().trim());
+                    inspect("");
+                  }}
+                />
+              </label>
+              <button className="primary">
+                Inspect <ArrowRight />
+              </button>
+            </form>
+            {issue && (
+              <>
+                <Evidence
+                  key={"review" + issue + ":" + revision}
+                  issue={issue}
+                />
+                <div className="columns" key={issue}>
+                  <Live key={revision} issue={issue} />
+                  <section>
+                    <h2>ContextVault</h2>
+                    <Vault refresh={reload} issue={issue} />
+                  </section>
+                </div>
+              </>
+            )}
+          </div>
+        </WatchProvider>
       </main>
     </>
   );

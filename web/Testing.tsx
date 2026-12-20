@@ -1,3 +1,4 @@
+import { WatchButton } from "./Monitor";
 import { Regressions } from "./Regressions";
 import {
   exportChecks,
@@ -897,6 +898,11 @@ export function Testing({
               <h2>Test scope</h2>
               <p role="status">{sync}</p>
               <Scope settings={settings} />
+              <WatchButton
+                settings={settings}
+                mask={mask}
+                baseline={baseline}
+              />
               <hr />
               <h3>Investigate a failure</h3>
               <p>
