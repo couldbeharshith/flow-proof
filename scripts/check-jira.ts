@@ -30,7 +30,11 @@ async function current(id: string) {
   return response.json();
 }
 try {
-  const [, , file, offline] = process.argv;
+  const args = process.argv.slice(2);
+  const only = args.at(-1) === "--regressions-only";
+  if (only) args.pop();
+  if (!args.length || args.length > 2) throw Error();
+  const [file, offline] = args;
   const contract: Watch = read(file, 350000);
   const data = offline
     ? read(offline, 5000000)
@@ -41,9 +45,10 @@ try {
       {
         source: offline ? "Supplied Jira response" : "Current Jira workflow",
         changed: r.changed,
-        newBypasses: r.bypass,
+        newBypassDetected: !!r.bypass,
+        partialSimulation: r.partial,
         addedTransitionLinks: r.addedEdges,
-        lostReviewedRoutes: r.lost,
+        reviewedRouteLost: !!r.lost,
         scenarios: r.settings.count,
         modeledFailures: r.failed,
         priorFailures: r.previous,
@@ -54,10 +59,10 @@ try {
       2,
     ),
   );
-  process.exitCode = r.blocked ? 1 : 2;
+  process.exitCode = r.blocked ? 1 : only ? 0 : 2;
 } catch {
   console.error(
     "Cannot verify workflow. Check the watch file, required stage and Jira access or the supplied bulk workflow response.",
   );
-  process.exitCode = 2;
+  process.exitCode = 3;
 }

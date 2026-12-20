@@ -1,3 +1,4 @@
+import { graph, differences } from "./coverage";
 import { paths } from "./import";
 import { snapshot } from "./evidence";
 import { run, type Settings, type Workflow } from "./model";
@@ -10,18 +11,11 @@ function routes(w: Workflow, review: string) {
     throw Error(
       "The required stage was removed or became a completion status.",
     );
-  const routes = paths(w, stage.id);
+  const coverage = { partial: false };
+  const routes = paths(w, stage.id, coverage);
   if (!routes.length) throw Error("No completion route to verify.");
-  return { routes, reviewName: stage.name };
+  return { routes, reviewName: stage.name, partial: coverage.partial };
 }
-const routeKey =
-  (w: Workflow) => (route: { names: string[]; reviewed: boolean }) =>
-    digest([
-      route.names.map(
-        (name) => w.nodes.find((n) => n.name === name)?.statusId ?? name,
-      ),
-      route.reviewed,
-    ]);
 const edgeKey = (w: Workflow) => (edge: Workflow["edges"][number]) => {
   const id = (ref: string) =>
     w.nodes.find((n) => n.id === ref)?.statusId ?? ref;
@@ -35,25 +29,27 @@ export function watch(w: Workflow, source: Source, input: Settings) {
     !input.plan
   )
     throw Error("Reimport the current version before watching.");
-  const { routes: current } = routes(w, source.review);
+  const { routes: current, partial } = routes(w, source.review);
   const settings = snapshot({
     ...input,
     point: undefined,
     plan: { ...input.plan, paths: current },
   });
   return {
-    format: "FlowProof/watch/1" as const,
+    format: "FlowProof/watch/2" as const,
+    topology: graph(w),
+    partial,
     source: { ...w.origin, review: source.review },
     settings,
-    keys: current.map(routeKey(w)),
+
     transitions: w.edges.map(edgeKey(w)),
   };
 }
 export type Watch = ReturnType<typeof watch>;
 export function recheck(contract: Watch, w: Workflow) {
-  const { source, keys } = contract;
+  const { source } = contract;
   if (
-    contract.format !== "FlowProof/watch/1" ||
+    contract.format !== "FlowProof/watch/2" ||
     !w.origin ||
     source.id !== w.origin.id
   )
@@ -61,13 +57,24 @@ export function recheck(contract: Watch, w: Workflow) {
   const prior = snapshot(contract.settings);
   if (
     !prior.plan ||
-    keys.length !== prior.plan.paths.length ||
-    !keys.every((k) => /^[a-f0-9]{64}$/.test(k))
+    !contract.topology?.links?.length ||
+    !contract.topology.done?.length ||
+    !contract.topology.links.every(
+      (pair) =>
+        Array.isArray(pair) &&
+        pair.length === 2 &&
+        pair.every(
+          (v) => typeof v === "string" && /^(?:start|\*|[a-f0-9]{64})$/.test(v),
+        ),
+    )
   )
-    throw Error("Invalid baseline.");
-  const { routes: current, reviewName } = routes(w, source.review);
-  const key = routeKey(w);
-  const latest = new Set(current.map(key));
+    throw Error("Invalid baseline");
+  const {
+    routes: current,
+    reviewName,
+    partial: limited,
+  } = routes(w, source.review);
+
   const priorEdges = new Set(contract.transitions ?? []);
   const newEdges = contract.transitions
     ? w.edges.filter((e) => !priorEdges.has(edgeKey(w)(e)))
@@ -81,11 +88,27 @@ export function recheck(contract: Watch, w: Workflow) {
   const transitions = newEdges
     .slice(0, 10)
     .map((e) => ({ name: e.name, from: name(e.from), to: name(e.to) }));
-  const lost = keys.filter(
-    (k, i) => prior.plan!.paths[i].reviewed && !latest.has(k),
-  ).length;
-  const added = current.filter((r) => !keys.includes(key(r)));
-  const bypasses = added.filter((r) => !r.reviewed);
+  const topology = graph(w);
+  const review = digest(source.review);
+  const additions = differences(topology, contract.topology, review);
+  const removals = differences(contract.topology, topology, review);
+  const lost = Number(removals.has(true));
+  const ids = additions.get(false);
+  const names = new Map(
+    w.nodes.map((n) => [digest(n.statusId ?? n.id), n.name]),
+  );
+  const route = ids?.map((id) => names.get(id)!);
+  const partial = contract.partial || limited;
+  let index = route
+    ? current.findIndex(
+        (r) => !r.reviewed && JSON.stringify(r.names) === JSON.stringify(route),
+      )
+    : -1;
+  if (route && route.length <= 100 && (index < 0 || index >= prior.count)) {
+    current.unshift({ names: route, reviewed: false });
+    current.splice(200);
+    index = 0;
+  }
   const settings: Settings = {
     ...prior,
     plan: {
@@ -104,23 +127,22 @@ export function recheck(contract: Watch, w: Workflow) {
     proposal = run(settings, mask);
   const changed =
     source.revision !== w.origin.revision ||
-    added.length > 0 ||
-    keys.some((k) => !latest.has(k));
-  const index = bypasses.length ? current.indexOf(bypasses[0]) : -1;
+    additions.size > 0 ||
+    removals.size > 0;
   return {
     changed,
     transitions,
     addedEdges: newEdges.length,
     lost,
-    added: added.length,
-    bypass: bypasses.length,
+    partial,
+    bypass: Number(!!ids),
     reviewName,
-    route: bypasses[0]?.names,
+    route,
     caseId: index >= 0 && index < settings.count ? index + 1 : undefined,
     previous: previous.failed,
     failed: proposal.failed,
     settings,
-    blocked: !!(lost || bypasses.length || proposal.failed),
+    blocked: !!(lost || ids || proposal.failed),
   };
 }
 export type Review = ReturnType<typeof recheck>;

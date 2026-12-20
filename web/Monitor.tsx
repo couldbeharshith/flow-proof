@@ -136,12 +136,11 @@ export function WatchProvider({
         ? "HOLD · investigate before release"
         : "VERIFY · live permissions and rules still need review",
       "Run #" + r.settings.seed + " · " + r.settings.count + " generated cases",
-      "Added routes: " +
-        r.added +
-        " · New bypasses: " +
-        r.bypass +
-        " · Lost reviewed routes: " +
-        r.lost,
+      r.bypass ? "New bypass found" : "No new bypass found",
+      r.lost ? "Reviewed route lost" : "No reviewed route lost",
+      r.partial
+        ? "Simulation samples are partial. Full graph compared."
+        : "Structural comparison only.",
       "Modeled failures: " + r.previous + " before, " + r.failed + " now.",
       "New transition links: " + r.addedEdges,
       "",
@@ -212,11 +211,16 @@ export function WatchProvider({
                 checked · {r.failed} modeled failures · Review stage:{" "}
                 {r.reviewName}
               </small>
+              {r.partial && (
+                <small>
+                  Full graph compared · Simulation samples omit repeated or
+                  excess paths
+                </small>
+              )}
               {r.changed && (
                 <p>
-                  {r.bypass} new {r.bypass === 1 ? "bypass" : "bypasses"} ·{" "}
-                  {r.lost} reviewed {r.lost === 1 ? "route" : "routes"} lost ·{" "}
-                  {r.added} new {r.added === 1 ? "route" : "routes"}
+                  {r.bypass ? "New bypass detected" : "No new bypass"} ·{" "}
+                  {r.lost ? "Reviewed route lost" : "No reviewed routes lost"}
                   {r.route && (
                     <b>
                       {r.route.join(" → ")} skips {r.reviewName}

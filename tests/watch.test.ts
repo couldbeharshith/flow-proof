@@ -58,3 +58,44 @@ test("lost paths and missing requirements never clear a release", () => {
     recheck(contract, { ...w, origin: { ...origin, id: "other" } }),
   ).toThrow();
 });
+
+test("a fifth bypass is detected and reordering cannot fabricate a lost route", () => {
+  const nodes = Array.from({ length: 6 }, (_, i) => ({
+    id: "q" + i,
+    statusId: "q" + i,
+    name: "Q" + i,
+    done: false,
+  }));
+  const edges = nodes.flatMap((n) => [
+    { from: "1", to: n.id, name: "Open" },
+    { from: n.id, to: "2", name: "Review" },
+    { from: n.id, to: "3", name: "Bypass" },
+  ]);
+  const many = {
+    ...w,
+    nodes: [...w.nodes, ...nodes],
+    edges: [...w.edges, ...edges.slice(0, -1)],
+  };
+  const ref = watch(many, source, contract.settings);
+  const shuffled = recheck(ref, { ...many, edges: [...many.edges].reverse() });
+  expect(shuffled.lost).toBe(0);
+  expect(shuffled.partial).toBe(true);
+  expect(shuffled.bypass).toBe(0);
+  const change = recheck(ref, {
+    ...many,
+    edges: [...many.edges, edges.at(-1)!],
+  });
+  expect(change.bypass).toBe(1);
+  expect(change.blocked).toBe(true);
+  expect(change.route).toEqual(["Intake", "Q5", "Shipped"]);
+  expect(change.caseId).toBeTruthy();
+});
+test("parallel transitions do not introduce new status paths", () => {
+  const r = recheck(contract, {
+    ...w,
+    edges: [...w.edges, { ...w.edges[2], transitionId: "222" }],
+  });
+  expect(r.bypass).toBe(0);
+  expect(r.lost).toBe(0);
+  expect(r.addedEdges).toBe(1);
+});

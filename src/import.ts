@@ -8,7 +8,11 @@ export type Plan = {
   create: boolean;
   copy: boolean;
 };
-export function paths(w: Workflow, review: string): Path[] {
+export function paths(
+  w: Workflow,
+  review: string,
+  coverage?: { partial: boolean },
+): Path[] {
   const queue = [
       {
         id: "start",
@@ -22,7 +26,10 @@ export function paths(w: Workflow, review: string): Path[] {
   for (const item of queue) {
     const key = JSON.stringify([item.id, item.reviewed]);
     const count = seen.get(key) ?? 0;
-    if (count >= 4 || item.names.length > 100) continue;
+    if (count >= 4 || item.names.length > 100) {
+      if (coverage) coverage.partial = true;
+      continue;
+    }
     seen.set(key, count + 1);
     const node = w.nodes.find((n) => n.id === item.id);
     if (node?.done) {
@@ -34,13 +41,21 @@ export function paths(w: Workflow, review: string): Path[] {
         )
       )
         out.push({ names: item.names, reviewed: item.reviewed });
-      if (out.length === 200) break;
+      if (out.length === 200) {
+        if (coverage) coverage.partial = true;
+        break;
+      }
       continue;
     }
     for (const edge of w.edges) {
       if (edge.from !== item.id && !(edge.from === "*" && item.id !== "start"))
         continue;
       const dest = w.nodes.find((n) => n.id === edge.to);
+      if (
+        coverage &&
+        (!dest || item.visited.includes(dest.id) || queue.length >= 10000)
+      )
+        coverage.partial = true;
       if (dest && !item.visited.includes(dest.id) && queue.length < 10000)
         queue.push({
           visited: [...item.visited, dest.id],
