@@ -115,3 +115,39 @@ test("candidate restricts global Done entry without inventing review edges", () 
     ),
   ).toEqual([]);
 });
+
+import { generate, testDefaults, replay } from "../src/model";
+import { snapshot } from "../src/evidence";
+test("five review checks at the threshold on every imported route survive saving", () => {
+  const s = {
+    ...testDefaults,
+    plan: {
+      name: "release",
+      unknown: [],
+      create: true,
+      copy: true,
+      controls: 2 as const,
+      paths: Array.from({ length: 200 }, (_, i) => ({
+        names: [String(i), "Done"],
+        reviewed: true,
+      })),
+    },
+  };
+  const cases = generate(s);
+  expect(generate(snapshot(s))).toEqual(cases);
+  for (let i = 0; i < 200; i++) {
+    const rows = cases.filter((c) => (c.id - 1) % 200 === i);
+    expect(rows.map((c) => c.actor)).toEqual([
+      "Finance",
+      "Requester",
+      "No reviewer",
+      "Unauthorized role",
+      "Finance",
+    ]);
+    expect(
+      rows.map((c) => replay(c, s, 0).some((step) => step.fail === 0)),
+    ).toEqual([false, true, true, true, true]);
+  }
+  const old = { ...s, plan: { ...s.plan, controls: undefined } };
+  expect(generate(snapshot(old))[200].amount).toBe(s.limit - 1);
+});

@@ -75,6 +75,23 @@ export function generate(s: Settings) {
       };
     if (s.plan) {
       const round = Math.floor(i / s.plan.paths.length);
+      if (s.plan.controls === 2 && round < 5) {
+        const actor = [
+          s.reviewer,
+          p.author,
+          "No reviewer",
+          "Unauthorized role",
+          s.reviewer,
+        ][round];
+        return {
+          ...c,
+          actor,
+          amount: limit,
+          late: round === 4,
+          deliveries: round === 0 || round === 2 ? s.burst : 1,
+          external: round === 0 || round === 2,
+        };
+      }
       const amount = [
         limit,
         limit - 1,

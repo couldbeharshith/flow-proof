@@ -300,6 +300,7 @@ export function Studio({
               apply({
                 name: workflow.name + (candidate ? " · Proposed" : ""),
                 paths: routes,
+                controls: 2,
                 source:
                   !candidate && workflow.origin
                     ? {

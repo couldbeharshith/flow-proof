@@ -45,6 +45,7 @@ export function snapshot(s: Settings): Settings {
     plan: plan
       ? {
           name: "Saved Jira paths",
+          controls: plan.controls === 2 ? 2 : undefined,
           unknown: ["Transition rules and destination access"],
           create: !!plan.create,
           copy: !!plan.copy,
