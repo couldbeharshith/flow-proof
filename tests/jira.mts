@@ -47,7 +47,15 @@ async function checkJira() {
   await f.getByLabel("First requirement").selectOption({ label: "Backlog" });
   await f.getByLabel("Compare with").selectOption({ label: "In Progress" });
   const rows = f.locator(".observedRoute");
-  assert((await rows.count()) <= 10);
+  const total = await rows.count();
+  assert(total > 0 && total <= 10);
+  const shared = f.locator(".edge").filter({ hasText: "Backlog → Done" });
+  await shared
+    .getByRole("button", { name: "Replay FPAY-24", exact: true })
+    .click();
+  await f.getByText(/Requirements differ at completion event 2/).waitFor();
+  await click("Close replay");
+  await rows.filter({ hasText: "FPAY-26" }).getByText("Visited both").waitFor();
   await click("Replay this change for FPAY-24");
   await f.getByText(/Requirements differ at completion event 2/).waitFor();
   const download = page.waitForEvent("download");
@@ -86,7 +94,8 @@ async function checkJira() {
   await click("Workflow paths");
   await click("Browse Jira workflows");
   await f
-    .locator("select").and(f.getByLabel("Workflow name"))
+    .locator("select")
+    .and(f.getByLabel("Workflow name"))
     .selectOption({ label: "Software Simplified Workflow for Project FPAY" });
   await click("Import workflow");
   await f

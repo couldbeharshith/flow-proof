@@ -32,23 +32,3 @@ export function concepts(note: string) {
     hits.push("unannounced plans");
   return hits;
 }
-export function preview(
-  note: string,
-  hits: string[],
-  audience: string,
-  destination: string,
-) {
-  const allowed = audience === "Public" || destination === audience;
-  if (allowed) return { decision: "Within the modeled audience", text: note };
-  const text = hits.includes("payment instructions")
-    ? "Payment details withheld. Verify instructions with Finance through an approved channel."
-    : hits.includes("unannounced plans")
-      ? "The request is under internal review. No release details are available."
-      : "Payment request received. Contact Finance for details.";
-  return {
-    decision: hits.length
-      ? "Restricted · replace before sharing"
-      : "No known match · review required",
-    text,
-  };
-}
