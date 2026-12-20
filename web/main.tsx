@@ -1,410 +1,84 @@
-import { Regressions } from "./Regressions";
-import { regression, type Regression } from "../src/regression";
-import { Backtest } from "./Backtest";
-import { Trace } from "./Trace";
-import {
-  firstDifference,
-  gate,
-  impact,
-  checkpoint,
-  type Checkpoint,
-} from "../src/decision";
-import { Vault } from "./Vault";
-import { Disclosure } from "./Disclosure";
-import { Race } from "./Race";
-import { Comparison } from "./Comparison";
-import { snapshot } from "../src/evidence";
-import { useEffect, useMemo, useState } from "react";
+import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Activity,
-  ArrowRight,
-  Check,
-  ChevronRight,
-  Copy,
-  FileText,
-  GitBranch,
-  GitFork,
-  History,
   Layers,
-  LockKeyhole,
-  PanelTop,
-  Pause,
-  Play,
-  RotateCcw,
+  History,
+  Network,
   ShieldCheck,
-  SkipBack,
-  SkipForward,
-  Sparkles,
-  UserRound,
-  X,
-  Workflow as Network,
+  ArrowRight,
 } from "lucide-react";
-import {
-  minimumGuards,
-  generate,
-  guards,
-  replay,
-  run,
-  sample,
-  type Settings,
-} from "../src/model";
-import {
-  defaults,
-  profiles,
-  descriptor,
-  labels,
-  magnitude,
-  roles,
-  type Profile,
-} from "../src/profiles";
-import { Live } from "./Tools";
+import { Backtest } from "./Backtest";
 import { Studio } from "./Studio";
+import { Live } from "./Tools";
+import { Vault } from "./Vault";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
-const tabs = [
-  "Overview",
-  "Simulation Studio",
-  "Time Travel",
-  "Security Center",
-  "Rovo Investigator",
-];
-const icons = [PanelTop, Network, History, ShieldCheck, Sparkles];
-const paymentCauses = [
-  "A payment required independent approval but was released without a valid reviewer.",
-  "Two deliveries processed the same request without checking for an existing ticket.",
-  "An external support request received restricted pricing details from Finance.",
-];
-const marks = [UserRound, Copy, LockKeyhole];
-const hosted = window.self !== window.top;
-export async function invoke<T>(name: string, data: object) {
-  if (!hosted) throw Error("Open FlowProof inside Jira to use this action.");
+
+export async function invoke<T>(name: string, data: object): Promise<T> {
+  if (window.self === window.top)
+    throw Error("Open FlowProof from Apps in Jira to read your work.");
   const value = await (
     await import("@forge/bridge")
   ).invoke<T>(name, data as Record<string, unknown>);
   return value && typeof value === "object" && "body" in value
-    ? value.body
-    : (value as T);
+    ? (value.body as T)
+    : value;
 }
-const readHistory = () => {
-  if (hosted) return [];
-  try {
-    return JSON.parse(
-      localStorage.getItem("regressions") || "[]",
-    ) as Settings[];
-  } catch {
-    return [];
-  }
-};
-function App() {
-  const [chatError, setChatError] = useState("");
-  async function investigate() {
-    try {
-      const { rovo } = await import("@forge/bridge");
-      const runId = await invoke<string>("shareRun", {
-        settings: snapshot(settings),
-        scenario: c.id,
-        mask,
-        baseline,
-        fork,
-      });
-      await rovo.open({
-        type: "forge",
-        agentName: "FlowProof Investigator",
-        agentKey: "investigator",
-        prompt:
-          "Investigate FlowProof runId " +
-          runId +
-          " with investigate-payment. Use selectedFirstDifference for the first change. If null, the traces match. Cite selected trace events. Explain the selected fork separately from the suite, which starts at event one. Compare original and proposed failure counts. Recommend the smallest guard set. Never apply changes.",
-      });
-      setChatError("");
-    } catch {
-      setChatError(
-        "Unable to open Chat here. Select FlowProof Investigator in Jira Rovo Chat.",
-      );
-    }
-  }
-  const [page, go] = useState(2),
-    [settings, set] = useState(sample),
-    [draft, edit] = useState(sample);
-  const profile = descriptor(settings),
-    titles = labels(settings);
-  const causes =
-    settings.profile === "payment"
-      ? paymentCauses
-      : [
-          profile.released +
-            " without the required independent " +
-            settings.reviewer +
-            " review.",
-          paymentCauses[1],
-          "Restricted " +
-            profile.team +
-            " context reached an external recipient.",
-        ];
-  const [mask, patch] = useState(7),
-    [finding, select] = useState(1),
-    [position, seek] = useState(4),
-    [playing, play] = useState(false);
-  const [history, save] = useState(readHistory);
-  const [sync, setSync] = useState("");
-  const [chosen, choose] = useState<number>();
-  const cases = useMemo(() => generate(settings), [settings]);
-  const [baseline, pin] = useState(0);
-  const before = useMemo(
-    () => run(settings, baseline, cases),
-    [cases, baseline],
-  );
-  const after = useMemo(() => run(settings, mask, cases), [cases, mask]);
-  const stats = impact(before, after);
-  const example =
-    before.findings[finding].example ?? after.findings[finding].example;
-  const c = cases[chosen ?? -1] ?? example ?? cases[0];
-  const [fork, branch] = useState(0);
-  const a = replay(c, settings, baseline),
-    b = replay(c, settings, mask, fork, baseline);
-  const timeline = a.length >= b.length ? a : b;
-  const diff = (firstDifference(a, b) ?? 0) - 1;
-  const pos = Math.min(position, timeline.length - 1);
-  const count = before.findings.filter(
-    (f, i) => f.count || after.findings[i].count,
-  ).length;
-  const [focus, setFocus] = useState(false),
-    [notice, notify] = useState("");
-  const point: Checkpoint = {
-    scenario: c.id,
-    mask,
-    baseline,
-    fork,
-    event: pos,
-  };
-  const decision = gate(settings, after.failed);
-  useEffect(() => {
-    if (page !== 2) {
-      setFocus(false);
-      return;
-    }
-    function onKey(e: KeyboardEvent) {
-      if (
-        e.altKey ||
-        e.ctrlKey ||
-        e.metaKey ||
-        (e.target as HTMLElement)?.closest(
-          "input,textarea,select,button,[contenteditable]",
-        )
-      )
-        return;
-      if (e.key === "Escape") setFocus(false);
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        play(false);
-        seek(
-          Math.max(
-            0,
-            Math.min(
-              timeline.length - 1,
-              pos + (e.key === "ArrowRight" ? 1 : -1),
-            ),
-          ),
-        );
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [page, pos, timeline.length]);
-  async function saveCase() {
-    try {
-      const saved = snapshot({ ...settings, point });
-      if (hosted) await invoke("library", { settings: saved });
-      const list = [
-        saved,
-        ...history.filter((h) => JSON.stringify(h) !== JSON.stringify(saved)),
-      ];
-      if (!hosted) localStorage.setItem("regressions", JSON.stringify(list));
-      save(list);
-      notify("Case saved in Simulation Studio");
-    } catch {
-      notify("Could not save case. Check Jira access or workflow size.");
-    }
-  }
-  function restore(s: Settings) {
-    const safe = snapshot(s);
-    simulate({ ...safe, point: undefined });
-    if (safe.point) {
-      const v = safe.point;
-      patch(v.mask);
-      pin(v.baseline);
-      choose(v.scenario - 1);
-      branch(v.fork);
-      seek(v.event);
-      go(2);
-    }
-  }
-  const [checks, updateChecks] = useState<Regression[]>([]);
-  function addCheck() {
-    try {
-      const entry = regression(
-        settings,
-        c.id,
-        b.some((step) => step.title === "Held for review")
-          ? "Hold for review"
-          : "Complete safely",
-        mask,
-      );
-      if (!checks.some((r) => JSON.stringify(r) === JSON.stringify(entry))) {
-        if (checks.length >= 24) throw Error();
-        updateChecks([...checks, entry]);
-      }
-      go(0);
-      requestAnimationFrame(() =>
-        document
-          .querySelector(".checks")
-          ?.scrollIntoView({ block: "center", behavior: "smooth" }),
-      );
-    } catch {
-      notify(
-        "Could not add this case. Check suite size and the 24-check limit.",
-      );
-    }
-  }
-  const [proposal, propose] = useState<number>();
-  useEffect(() => {
-    propose(undefined);
-  }, [settings]);
-  useEffect(() => {
-    if (!playing) return;
-    if (pos === timeline.length - 1 || page !== 2) {
-      play(false);
-      return;
-    }
-    const timer = setTimeout(() => seek(pos + 1), 850);
-    return () => clearTimeout(timer);
-  }, [pos, playing, page]);
+const tabs = ["Review history", "Workflow paths", "Work item"];
+function Evidence({ issue }: { issue: string }) {
+  const [result, set] = useState<{
+    state: string;
+    summary: string;
+    status: string;
+  }>();
+  const [failed, fail] = useState(false);
   useEffect(() => {
     let active = true;
-    let safe: Settings;
-    try {
-      safe = snapshot(settings);
-    } catch {
-      setSync("Large workflow · browser session only.");
-      return;
-    }
-    const next = [
-      safe,
-      ...history.filter((h) => JSON.stringify(h) !== JSON.stringify(safe)),
-    ];
-    save(next);
-    try {
-      if (!hosted) localStorage.setItem("regressions", JSON.stringify(next));
-    } catch {
-      setSync("Browser storage unavailable.");
-    }
-    if (!hosted) return;
-    setSync("Syncing with Jira…");
-    async function syncLibrary() {
-      const entries = new Map(next.map((s) => [JSON.stringify(s), s]));
-      let cursor: string | null = null;
-      do {
-        const res: { suites: Settings[]; cursor: string | null } = await invoke(
-          "library",
-          cursor ? { cursor } : { settings: safe },
-        );
-        if (!active) return;
-        for (const s of res.suites) entries.set(JSON.stringify(s), s);
-        cursor = res.cursor;
-      } while (cursor);
-      save([...entries.values()]);
-      setSync("Current suite saved in Jira · " + entries.size + " available");
-    }
-    syncLibrary().catch(() => {
-      if (active) setSync("Jira sync unavailable. Check access and rerun.");
-    });
+    invoke<{ state: string; summary: string; status: string }>("review", {
+      key: issue,
+    })
+      .then((v) => {
+        if (active) set(v);
+      })
+      .catch(() => {
+        if (active) fail(true);
+      });
     return () => {
       active = false;
     };
-  }, [settings]);
-  function open(i: number) {
-    branch(0);
-    select(i);
-    choose(undefined);
-    seek(
-      Math.max(
-        0,
-        (before.findings[i].count ? before : after).findings[i].length - 1,
-      ),
+  }, [issue]);
+  if (!result)
+    return (
+      <p role="status">
+        {failed
+          ? "Cannot read this issue. Check the key and your Jira permissions."
+          : "Checking completion history…"}
+      </p>
     );
-    play(false);
+  return (
+    <section className="itemSummary">
+      <div>
+        <small>
+          {issue} · {result.status}
+        </small>
+        <h2>{result.summary}</h2>
+      </div>
+      <b className={result.state.startsWith("Independent") ? "good" : "bad"}>
+        {result.state}
+      </b>
+    </section>
+  );
+}
+function App() {
+  const [page, go] = useState(0),
+    [key, set] = useState(""),
+    [issue, inspect] = useState("");
+  function open(id: string) {
+    set(id);
+    inspect(id);
     go(2);
+    window.scrollTo(0, 0);
   }
-  function exampleRun(profile: "deploy" | "payment") {
-    simulate({ ...sample, ...defaults(profile) });
-    patch(7);
-    select(profile === "deploy" ? 0 : 1);
-    choose(profile === "deploy" ? 2 : 5);
-    seek(profile === "deploy" ? 1 : 4);
-    go(2);
-  }
-  function simulate(s: Settings) {
-    pin(0);
-    branch(0);
-    set(s);
-    edit(s);
-    choose(undefined);
-    play(false);
-    const results = run(s, 0);
-    const first = results.findings.findIndex((f) => f.count);
-    select(Math.max(0, first));
-    seek(first < 0 ? 0 : results.findings[first].length - 1);
-    go(0);
-  }
-  const controls = (
-    <div className="switches">
-      {guards.map((name, i) => (
-        <label key={name}>
-          <input
-            type="checkbox"
-            checked={!!(mask & (1 << i))}
-            onChange={() => patch(mask ^ (1 << i))}
-          />
-          {name}
-        </label>
-      ))}
-    </div>
-  );
-  const findings = (
-    <div className="findings">
-      {before.findings.map((f, i) => {
-        const Icon = marks[i];
-        return (
-          <button
-            key={i}
-            className={finding === i && page === 2 ? "picked" : ""}
-            disabled={!f.count && !after.findings[i].count}
-            onClick={() => open(i)}
-          >
-            <Icon />
-            <span>
-              {titles[i]}
-              <small>
-                {f.count} → {after.findings[i].count} affected
-              </small>
-            </span>
-            <ChevronRight />
-          </button>
-        );
-      })}
-    </div>
-  );
-  const summary = (
-    <div className="summary">
-      <span>{cases.length.toLocaleString()} scenarios</span>
-      <span className="bad">{before.failed} failed</span>
-      <ArrowRight />
-      <span className={after.failed ? "bad" : "good"}>
-        {after.failed} failed in proposal
-      </span>
-    </div>
-  );
   return (
     <>
       <header>
@@ -413,854 +87,76 @@ function App() {
           FlowProof
         </strong>
         <nav>
-          {tabs.map((name, i) => {
-            const Icon = icons[i];
+          {tabs.map((t, i) => {
+            const Icon = [History, Network, ShieldCheck][i];
             return (
               <button
-                key={name}
-                className={page === i ? "active" : ""}
+                key={t}
+                className={i === page ? "active" : ""}
+                aria-current={i === page ? "page" : undefined}
                 onClick={() => go(i)}
               >
                 <Icon />
-                {name}
+                {t}
               </button>
             );
           })}
         </nav>
       </header>
       <main>
-        <div className="heading">
-          <div>
-            <small>
-              {settings.plan?.name ?? profile.name} <ChevronRight /> Simulation
-              #{settings.seed}
-            </small>
-            <h1>{tabs[page]}</h1>
-          </div>
-          <div className="runActions">
-            {page === 2 &&
-              !settings.plan &&
-              (settings.profile === "payment" ? (
-                <button
-                  className="outline"
-                  onClick={() => exampleRun("deploy")}
-                >
-                  Explore deployment example
-                </button>
-              ) : (
-                <button
-                  className="outline"
-                  onClick={() => exampleRun("payment")}
-                >
-                  Explore payment example
-                </button>
-              ))}
-            <button
-              className="primary"
-              onClick={() => {
-                set({ ...settings });
-                go(0);
-                play(false);
-              }}
-            >
-              <Play />
-              Run {settings.count.toLocaleString()} scenarios
-            </button>
-          </div>
-        </div>
-        {settings.plan && (
-          <details className="coverage">
-            <summary>
-              Modeled Jira paths · {settings.plan.paths.length} routes ·{" "}
-              {settings.count} unverified for live use
-            </summary>
-            {settings.plan.unknown.join(" · ")}
-          </details>
-        )}
-        {page === 2 && (
-          <div className={focus ? "workbench fullReplay" : "workbench"}>
-            <aside>
-              <h3>
-                Findings <em>{count}</em>
-              </h3>
-              {findings}
-              <hr />
-              <h3>
-                <GitFork />
-                Proposed guards
-              </h3>
-              {controls}
-              <button
-                className="outline"
-                disabled={pos === fork || pos >= a.length}
-                onClick={() => {
-                  play(false);
-                  branch(pos);
-                }}
-              >
-                <GitFork />
-                Fork at event {pos + 1}
-              </button>
-              {fork > 0 && (
-                <button onClick={() => branch(0)}>
-                  Reset fork from event {fork + 1}
-                </button>
-              )}
-              <p>
-                {fork > 0 ? "Earlier events stay unchanged. " : ""}Suite totals
-                apply guards from the start.
-              </p>
-              <button className="outline" onClick={() => go(0)}>
-                Compare suite <ArrowRight />
-              </button>
-              <button
-                disabled={fork !== 0}
-                title={
-                  fork
-                    ? "Reset the fork before adding a full-trace check"
-                    : "Use current proposal as reference"
-                }
-                onClick={addCheck}
-              >
-                Add regression check
-              </button>
-            </aside>
-            <section className="viewer">
-              {settings.profile === "deploy" &&
-                !settings.plan &&
-                a[1]?.actor === profile.author &&
-                !baseline &&
-                a[1]?.fail === 0 && (
-                  <div className="caseGuide">
-                    <b>Can the author approve this deployment?</b>
-                    <span>
-                      {b[1]?.title === "Held for review"
-                        ? "Event 2 stops the release. Minimize the failure, then compare the suite."
-                        : "Event 2 allows self-approval. Require independent approval from the start."}
-                    </span>
-                    <button onClick={() => go(0)}>
-                      Review suite results <ArrowRight />
-                    </button>
-                  </div>
-                )}
-              <div className="bar">
-                <div>
-                  <h2>
-                    {chosen === undefined && example
-                      ? titles[finding]
-                      : "Scenario " + c.id}
-                  </h2>
-                  <small>
-                    {profile.prefix}-{c.id} · {magnitude(settings, c.amount)} ·{" "}
-                    {c.deliveries}{" "}
-                    {c.deliveries === 1 ? "delivery" : "deliveries"}
-                  </small>
-                </div>
-                <select
-                  aria-label="Replay scenario"
-                  value={chosen ?? -1}
-                  onChange={(e) => {
-                    branch(0);
-                    choose(+e.target.value < 0 ? undefined : +e.target.value);
-                    seek(0);
-                    play(false);
-                  }}
-                >
-                  <option value={-1}>
-                    {example ? "Shortest trace" : "First scenario"}
-                  </option>
-                  {cases.map((v) => (
-                    <option value={v.id - 1} key={v.id}>
-                      {profile.prefix}-{v.id}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <Trace
-                key={[c.id, mask, baseline, fork].join("-")}
-                a={a}
-                b={b}
-                s={settings}
-                c={c}
-                point={point}
-                seek={(n) => {
-                  play(false);
-                  seek(n);
-                }}
-                focus={focus}
-                toggle={() => setFocus(!focus)}
-                save={saveCase}
-              />
-              {notice && (
-                <button role="status" onClick={() => notify("")}>
-                  {notice} ×
-                </button>
-              )}
-              <div className="canvas">
-                {[a, b].map((trace, lane) => {
-                  const fail = trace
-                    .slice(0, pos + 1)
-                    .some((step) => step.fail !== undefined);
-                  return (
-                    <div className="lane" key={lane}>
-                      <h3>
-                        {lane ? <GitBranch /> : <History />}
-                        {lane
-                          ? "Candidate"
-                          : baseline
-                            ? "Pinned baseline"
-                            : "Original"}
-                        <span
-                          className={
-                            fail
-                              ? "bad"
-                              : pos < trace.length - 1
-                                ? "pending"
-                                : settings.plan
-                                  ? "unknown"
-                                  : "good"
-                          }
-                        >
-                          {fail
-                            ? "Failed"
-                            : pos >= trace.length - 1
-                              ? settings.plan
-                                ? "Unverified"
-                                : "Passed"
-                              : "Running"}
-                        </span>
-                      </h3>
-                      {timeline
-                        .slice(
-                          Math.max(0, Math.min(timeline.length - 3, pos - 1)),
-                          Math.max(0, Math.min(timeline.length - 3, pos - 1)) +
-                            3,
-                        )
-                        .map((_, j) => {
-                          const i =
-                              Math.max(
-                                0,
-                                Math.min(timeline.length - 3, pos - 1),
-                              ) + j,
-                            step = trace[i];
-                          const Icon = !step
-                            ? Pause
-                            : step.fail !== undefined
-                              ? X
-                              : i === 0
-                                ? FileText
-                                : i === 1
-                                  ? UserRound
-                                  : i === 2
-                                    ? Activity
-                                    : lane
-                                      ? Check
-                                      : Copy;
-                          return (
-                            <button
-                              key={i}
-                              onClick={() => {
-                                seek(i);
-                                play(false);
-                              }}
-                              className={
-                                "node " +
-                                (i === pos
-                                  ? "now "
-                                  : i > pos
-                                    ? "future "
-                                    : "") +
-                                (step?.fail !== undefined
-                                  ? "error"
-                                  : lane && i >= diff && diff >= 0
-                                    ? "safe"
-                                    : "")
-                              }
-                            >
-                              <i>
-                                <Icon />
-                              </i>
-                              <span>
-                                <small>
-                                  {step?.actor ?? "Stopped"} · {i + 1}
-                                </small>
-                                <b>{step?.title ?? "No action"}</b>
-                                <small>
-                                  {step?.detail ?? "Waiting for review"}
-                                </small>
-                              </span>
-                            </button>
-                          );
-                        })}
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="trace-map" aria-label="Trace overview">
-                {timeline.map((step, index) => (
-                  <button
-                    key={index}
-                    title={
-                      "Event " +
-                      (index + 1) +
-                      " · " +
-                      (a[index]?.title ?? "Stopped") +
-                      " / " +
-                      (b[index]?.title ?? "Stopped")
-                    }
-                    aria-label={"Jump to event " + (index + 1)}
-                    aria-current={pos === index ? "step" : undefined}
-                    className={fork === index && fork ? "forked" : ""}
-                    onClick={() => {
-                      play(false);
-                      seek(index);
-                    }}
-                  >
-                    {[a[index], b[index]].map((s, j) => (
-                      <span
-                        key={j}
-                        className={
-                          !s
-                            ? "stopped"
-                            : s.fail !== undefined
-                              ? "broken"
-                              : s.title !== a[index]?.title
-                                ? "protected"
-                                : ""
-                        }
-                      />
-                    ))}
-                  </button>
-                ))}
-              </div>
-              <div className="transport">
-                <button aria-label="Restart" onClick={() => seek(0)}>
-                  <RotateCcw />
-                </button>
-                <button
-                  aria-label="Previous"
-                  disabled={!pos}
-                  onClick={() => seek(pos - 1)}
-                >
-                  <SkipBack />
-                </button>
-                <button
-                  className="primary"
-                  aria-label="Play or pause"
-                  onClick={() => {
-                    if (pos === timeline.length - 1) seek(0);
-                    play(!playing);
-                  }}
-                >
-                  {playing ? <Pause /> : <Play />}
-                </button>
-                <button
-                  aria-label="Next"
-                  disabled={pos === timeline.length - 1}
-                  onClick={() => seek(pos + 1)}
-                >
-                  <SkipForward />
-                </button>
-                <input
-                  aria-label="Event"
-                  type="range"
-                  min={0}
-                  max={timeline.length - 1}
-                  value={pos}
-                  onChange={(e) => {
-                    play(false);
-                    seek(+e.target.value);
-                  }}
-                />{" "}
-                {pos + 1} / {timeline.length}
-              </div>
-              <div className="reason">
-                <GitFork />
-                <div>
-                  <b>
-                    {diff < 0
-                      ? "Identical execution"
-                      : "First divergence at event " + (diff + 1)}
-                  </b>
-                  <p>
-                    {diff < 0
-                      ? a.slice(0, fork).some((s) => s.fail !== undefined)
-                        ? "An earlier failure survives this fork. Move back to the first violation."
-                        : "No enabled guard changes this scenario."
-                      : causes[a[diff]?.fail ?? b[diff]?.fail ?? finding]}
-                  </p>
-                </div>
-                <button onClick={() => go(4)}>
-                  <Sparkles />
-                  Investigate
-                </button>
-              </div>
-              {[...a, ...b].some((step) => step.fail === 1) && (
-                <Race key={c.id} deliveries={c.deliveries} />
-              )}
-            </section>
-          </div>
-        )}
         <div hidden={page !== 0}>
-          <div className="columns">
-            <section>
-              <div className="decision" data-status={decision.decision}>
-                <small>Release assessment · {profile.name}</small>
-                <h2>{decision.decision}</h2>
-                {after.findings.map(
-                  (f, i) =>
-                    f.count > 0 && (
-                      <div key={i}>
-                        {f.count} affected · {guards[i]}
-                      </div>
-                    ),
-                )}
-                {decision.unresolved.length > 0 ? (
-                  <p>
-                    Verify before release · {decision.unresolved.join(" · ")}
-                  </p>
-                ) : (
-                  <p>Simulation only. No Jira changes applied.</p>
-                )}
-              </div>
-              <h2>Guard impact</h2>
-              <small>
-                {baseline
-                  ? "Pinned baseline · " +
-                    guards.filter((_, i) => baseline & (1 << i)).join(" + ")
-                  : "Baseline · No guards"}{" "}
-                · Seed {settings.seed}
-              </small>
-              {summary}
-              <div className="impact">
-                <span>
-                  <b>{after.held}</b>held for review
-                </span>
-                <span>
-                  <b>{after.suppressed}</b>duplicates suppressed
-                </span>
-                <span>
-                  <b>{after.redacted}</b>copies redacted
-                </span>
-              </div>
-              <small>
-                Simulated tasks {stats.tasks.join(" → ")} · Exposed copies{" "}
-                {stats.exposures.join(" → ")}. Holds stop processing.
-              </small>
-              {findings}
-              <p>
-                {stats.fixed} fixed · {stats.newCases} new · {stats.remaining}{" "}
-                remaining
-              </p>
-              <p className="validChecks">
-                {stats.validControls ? (
-                  <>
-                    <b>
-                      {stats.validControlsHeld} of {stats.validControls} valid
-                      controls held
-                    </b>{" "}
-                    · Independent review on time, one delivery, internal
-                    audience.
-                  </>
-                ) : (
-                  "No valid controls sampled. Increase scenario count or check review routes."
-                )}
-              </p>
-              {controls}
-            </section>
-            <Live />
-          </div>
-          <Regressions
-            settings={settings}
-            items={checks}
-            update={updateChecks}
-            mask={mask}
-            open={(r, event) => {
-              restore({
-                ...r.settings,
-                point: {
-                  baseline: r.reference,
-                  mask,
-                  scenario: r.id,
-                  event,
-                  fork: 0,
-                },
-              });
-              requestAnimationFrame(() =>
-                document
-                  .querySelector(".viewer")
-                  ?.scrollIntoView({ block: "start" }),
-              );
-            }}
-          />
-          <Comparison
-            key={JSON.stringify(settings)}
-            baseline={baseline}
-            pin={(value) => {
-              pin(value);
-              branch(0);
-              play(false);
-              seek(0);
-            }}
-            settings={settings}
-            cases={cases}
-            mask={mask}
-            failures={after.failures}
-            replay={(index, flags) => {
-              choose(index);
-              branch(0);
-              play(false);
-              seek(
-                Math.max(
-                  0,
-                  replay(
-                    cases[index],
-                    settings,
-                    flags ? mask : baseline,
-                  ).findIndex(
-                    (s) =>
-                      s.fail !== undefined &&
-                      (!flags || !!(flags & (1 << s.fail))),
-                  ),
-                ),
-              );
-              go(2);
-            }}
-          />
+          <Backtest inspect={open} />
         </div>
         <div hidden={page !== 1}>
-          <div className="columns">
-            <section>
-              <h2>Workflow policy</h2>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={!!draft.requireAuthorSeparation}
-                  onChange={(e) =>
-                    edit({
-                      ...draft,
-                      requireAuthorSeparation: e.target.checked,
-                    })
-                  }
-                />
-                Block self-approval even below the review threshold
-              </label>
-              <label>
-                Scenario family
-                <select
-                  value={draft.profile}
-                  onChange={(e) => {
-                    const key = e.target.value as Profile,
-                      p = profiles[key];
-                    edit({
-                      ...draft,
-                      profile: key,
-                      limit: p.limit,
-                      reviewer: p.reviewer,
-                      audience: p.team,
-                      note: p.note,
-                      aliases: p.aliases,
-                      sensitivity: undefined,
-                    });
-                  }}
-                >
-                  {Object.entries(profiles).map(([k, p]) => (
-                    <option key={k} value={k}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Required reviewer
-                <select
-                  value={draft.reviewer}
-                  onChange={(e) => edit({ ...draft, reviewer: e.target.value })}
-                >
-                  {roles.map((role) => (
-                    <option key={role}>{role}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={draft.allReviews}
-                  onChange={(e) =>
-                    edit({ ...draft, allReviews: e.target.checked })
-                  }
-                />
-                Require review at every level
-              </label>
-              <p>
-                Choose a threshold, event order and delivery pattern. Imported
-                routes use synthetic actors and policy inputs. The author cannot
-                satisfy a required review.
-              </p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  simulate(draft);
-                }}
-              >
-                {(
-                  [
-                    ["limit", descriptor(draft).unit, descriptor(draft).max],
-                    ["burst", "Maximum simultaneous deliveries", 100],
-                    ["count", "Generated scenarios", 2000],
-                    ["seed", "Replay seed", 999999],
-                  ] as const
-                ).map(([k, label, max]) => (
-                  <label key={k}>
-                    {label}
-                    <input
-                      type="number"
-                      min="1"
-                      max={max}
-                      required
-                      value={draft[k] || ""}
-                      onChange={(e) => edit({ ...draft, [k]: +e.target.value })}
-                    />
-                  </label>
-                ))}
-                <label>
-                  Delivery order
-                  <select
-                    value={draft.order}
-                    onChange={(e) => edit({ ...draft, order: e.target.value })}
-                  >
-                    <option>Mixed</option>
-                    <option>Oldest first</option>
-                    <option>Newest first</option>
-                  </select>
-                </label>
-                <button className="primary">Generate and run</button>
-              </form>
-              <hr />
-              <h3>Regression library</h3>
-              <label>
-                Open shared evidence
-                <input
-                  type="file"
-                  accept=".json"
-                  onChange={async (e) => {
-                    const file = e.currentTarget.files?.[0];
-                    if (!file) return;
-                    try {
-                      if (file.size > 2000000) throw Error();
-                      const data = JSON.parse(await file.text());
-                      if (data.format !== "FlowProof/1") throw Error();
-                      restore({
-                        ...data.settings,
-                        point: checkpoint(data.point, data.settings.count),
-                      });
-                    } catch {
-                      setSync(
-                        "Invalid evidence. Choose an exported FlowProof JSON file.",
-                      );
-                    }
-                  }}
-                />
-              </label>
-              <p>
-                {sync || "Saved on this browser."} Text and status names are
-                removed. Replays retain sensitivity decisions.
-              </p>
-              {history.map((h, i) => (
-                <button key={i} onClick={() => restore(h)}>
-                  <History />
-                  {h.point &&
-                    "Case " +
-                      descriptor(h).prefix +
-                      "-" +
-                      h.point.scenario +
-                      " · Event " +
-                      (h.point.event + 1) +
-                      " · "}
-                  #{h.seed} · {h.count} cases · {magnitude(h, h.limit)} ·{" "}
-                  {h.burst} deliveries · {h.plan ? "Jira" : "Sample"} ·{" "}
-                  {h.order} ·{" "}
-                  {h.sensitivity && h.audience !== "Public"
-                    ? "Restricted"
-                    : "Open"}
-                </button>
-              ))}
-            </section>
-            <div className="studioTools">
-              <Backtest />
-              <Studio
-                apply={(plan) => simulate(plan ? { ...draft, plan } : sample)}
-              />
-            </div>
-          </div>
+          <h1>Inspect a Jira workflow</h1>
+          <p className="intro">
+            Check how work can reach completion and identify paths that need
+            closer review.
+          </p>
+          <Studio />
         </div>
-        {page === 3 && (
-          <div className="columns">
-            <section>
-              <h2>ContextVault</h2>
-              <p>
-                Use fictional text only. Text stays local unless you explicitly
-                send it to Rovo.
-              </p>
-              {settings.sensitivity !== undefined && (
-                <p className="coverage">
-                  Restored suite ·{" "}
-                  {settings.sensitivity ? "sensitive" : "no match"}. Original
-                  text was removed. Applying the example below replaces the
-                  saved decision for this run.
-                </p>
-              )}
-              <label>
-                Restricted concepts and aliases
-                <input
-                  value={draft.aliases}
-                  onChange={(e) => edit({ ...draft, aliases: e.target.value })}
-                />
-              </label>
-              <label>
-                Allowed audience
-                <select
-                  value={draft.audience}
-                  onChange={(e) => edit({ ...draft, audience: e.target.value })}
-                >
-                  <option>{descriptor(draft).team}</option>
-                  <option>Public</option>
-                </select>
-              </label>
-              <label>
-                Source description
-                <textarea
-                  value={draft.note}
-                  onChange={(e) => edit({ ...draft, note: e.target.value })}
-                />
-              </label>
-              <button
-                className="primary"
-                onClick={() =>
-                  simulate({
-                    ...settings,
-                    note: draft.note,
-                    aliases: draft.aliases,
-                    audience: draft.audience,
-                    sensitivity: undefined,
-                  })
-                }
-              >
-                Apply to simulation
-              </button>
-            </section>
-            <section>
-              <Disclosure key={draft.profile} draft={draft} />
-              <Vault />
-            </section>
-          </div>
-        )}
-        {page === 4 && (
-          <div className="columns">
-            <section>
-              <h2>
-                Evidence for {profile.prefix}-{c.id}
-              </h2>
-              {b.filter((step) => step.fail !== undefined).length > 0 && (
-                <p>
-                  Candidate violations ·{" "}
-                  {[
-                    ...new Set(
-                      b
-                        .filter((step) => step.fail !== undefined)
-                        .map((step) => titles[step.fail!]),
-                    ),
-                  ].join(", ")}
-                </p>
-              )}
-              {a.map(
-                (step, i) =>
-                  step.fail !== undefined &&
-                  a.findIndex((s) => s.fail === step.fail) === i && (
-                    <p key={i}>
-                      Event {i + 1} · {causes[step.fail]}
-                    </p>
-                  ),
-              )}
-              {!a.some((step) => step.fail !== undefined) && (
-                <p>No violation in the baseline trace.</p>
-              )}
-              <h3>Guard comparison</h3>
-              <p>
-                {before.failed} failures in the baseline · {after.failed} with
-                the selected guards.
-              </p>
-              {controls}
-              <button
-                className="outline"
-                onClick={() => propose(minimumGuards(settings, cases))}
-              >
-                Find smallest fix
-              </button>
-              {proposal !== undefined && (
-                <blockquote>
-                  <b>
-                    {guards.filter((_, i) => proposal & (1 << i)).join(" + ") ||
-                      "No changes required"}
-                  </b>
-                  <p>
-                    Smallest set that eliminates the modeled failures across{" "}
-                    {cases.length} cases from event 1. Live Jira settings stay
-                    unchanged.
-                  </p>
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      patch(proposal);
-                      branch(0);
-                      seek(
-                        Math.max(
-                          0,
-                          a.findIndex((s) => s.fail !== undefined),
-                        ),
-                      );
-                      go(2);
-                    }}
-                  >
-                    Apply to simulation and replay
-                  </button>
-                </blockquote>
-              )}
-              <button className="outline" onClick={() => go(2)}>
-                Open replay
-              </button>
-            </section>
-            <section>
-              <h2>Ask FlowProof Investigator</h2>
-              <p>
-                In Jira, open Rovo Chat and select FlowProof Investigator. The
-                agent uses a one-hour snapshot with source text and status names
-                removed. This page shows deterministic evidence.
-              </p>
-              <blockquote>
-                Run seed {settings.seed} with a{" "}
-                {magnitude(settings, settings.limit)} threshold and{" "}
-                {settings.burst} deliveries. Explain the first failing event for
-                each rule and compare the smallest set of guards.
-              </blockquote>
-              <button
-                className="primary"
-                onClick={investigate}
-                disabled={!hosted}
-              >
-                <Sparkles />
-                Open Rovo Chat
-              </button>
-              <p>{chatError}</p>
-              <button
-                className="outline"
-                onClick={() => simulate({ ...settings, burst: 100 })}
-              >
-                Simulate 100 deliveries
-              </button>
-            </section>
-          </div>
-        )}
+        <div hidden={page !== 2}>
+          <h1>Inspect a work item</h1>
+          <p className="intro">
+            Review dependencies, check sensitive links and create a protected
+            follow-up.
+          </p>
+          <form
+            className="runActions"
+            onSubmit={(e) => {
+              e.preventDefault();
+              inspect(key);
+            }}
+          >
+            <label>
+              Jira issue key
+              <input
+                required
+                value={key}
+                pattern="[A-Z][A-Z0-9_]*-[0-9]+"
+                onChange={(e) => {
+                  set(e.target.value.toUpperCase().trim());
+                  inspect("");
+                }}
+              />
+            </label>
+            <button className="primary">
+              Inspect <ArrowRight />
+            </button>
+          </form>
+          {issue && (
+            <>
+              <Evidence key={"review" + issue} issue={issue} />
+              <div className="columns" key={issue}>
+                <Live issue={issue} />
+                <section>
+                  <h2>ContextVault</h2>
+                  <Vault issue={issue} />
+                </section>
+              </div>
+            </>
+          )}
+        </div>
       </main>
     </>
   );

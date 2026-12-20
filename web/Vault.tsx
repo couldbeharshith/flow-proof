@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { invoke } from "./main";
-export function Vault() {
-  const [key, set] = useState(""),
-    [result, show] = useState<string[]>([]),
+export function Vault({ issue: key }: { issue: string }) {
+  const [result, show] = useState<string[]>([]),
     [terms, edit] = useState(""),
     [busy, wait] = useState(false);
   async function check(save = false) {
@@ -24,25 +23,13 @@ export function Vault() {
   return (
     <>
       <hr />
-      <h3>Check a Jira source</h3>
+      <h3>Source · {key}</h3>
       <p>
         Inspect up to ten visible linked issues across two hops using source
         rules. A link shows potential exposure. It cannot prove a copy took
         place.
       </p>
-      <label>
-        Source key
-        <input
-          disabled={busy}
-          value={key}
-          placeholder="FPAY-1"
-          onChange={(e) => {
-            set(e.target.value.trim().toUpperCase());
-            show([]);
-            edit("");
-          }}
-        />
-      </label>
+
       <button
         className="outline"
         disabled={busy || !key}
@@ -69,7 +56,7 @@ export function Vault() {
           Additional terms
           <textarea
             rows={4}
-            placeholder="Orchid, margin curve | Private tariff | fee tiers by volume"
+            placeholder="Concept, alias | Description"
             maxLength={500}
             value={terms}
             disabled={busy}

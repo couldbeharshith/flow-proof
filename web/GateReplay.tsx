@@ -6,12 +6,15 @@ export function GateReplay({
   names,
   issue,
   close,
+  inspect,
 }: {
   data: GateCase;
   names?: string[];
   issue?: string;
   close: () => void;
+  inspect: (key: string) => void;
 }) {
+  const [error, show] = useState("");
   const [pos, seek] = useState(data.completion);
   const label = (i: number) => names?.[i - 1] ?? "Stage " + i;
   const lanes = gateAt(data, pos);
@@ -24,7 +27,7 @@ export function GateReplay({
       </div>
       <small>
         {issue
-          ? "Observed cycle · proposed gates"
+          ? "Recorded status history · review requirements"
           : "Local file · unverified origin"}{" "}
         · No actors or automation inferred
       </small>
@@ -48,7 +51,13 @@ export function GateReplay({
             <small>
               {i ? "Candidate" : "Baseline"} · Require {label(id)}
             </small>
-            <h3>{lanes[i]}</h3>
+            <h3>
+              {lanes[i] === "Completed"
+                ? "Stage satisfied"
+                : lanes[i] === "Held"
+                  ? "Stage missing"
+                  : lanes[i]}
+            </h3>
             {lanes[i] === "Held"
               ? "Missing " + label(id) + " before completion"
               : lanes[i] === "Waiting"
@@ -59,12 +68,17 @@ export function GateReplay({
       </div>
       <p>
         {end[0] === end[1]
-          ? "Both gates give the same completion outcome."
-          : "Completion outcomes diverge at event " +
+          ? "Both requirements give the same result at completion."
+          : "Requirements differ at completion event " +
             (data.completion + 1) +
             "."}{" "}
         A visit cannot establish approval.
       </p>
+      {issue && (
+        <button className="outline" onClick={() => inspect(issue)}>
+          Inspect {issue}
+        </button>
+      )}
       <button
         className="outline"
         onClick={() => {
@@ -79,6 +93,31 @@ export function GateReplay({
       >
         Save anonymous regression
       </button>
+      <button
+        className="primary"
+        onClick={async () => {
+          try {
+            const { rovo } = await import("@forge/bridge");
+            await rovo.open({
+              type: "forge",
+              agentName: "FlowProof Investigator",
+              agentKey: "investigator",
+              prompt:
+                "Use replay-failure with this evidence. Explain the difference between the two requirements, citing numbered stages and events. What should I verify before changing the workflow? " +
+                JSON.stringify(data),
+            });
+            show("");
+          } catch {
+            show(
+              "Open FlowProof Investigator in Rovo and provide the numbered regression file.",
+            );
+          }
+        }}
+      >
+        Ask Rovo about this path
+      </button>
+      {error && <p role="alert">{error}</p>}
+      <small>Rovo receives only numbered stages and gate choices. </small>
       <small>
         Downloads only stage numbers, completion position and gate choices.
         Review the sequence before sharing.

@@ -1118,10 +1118,9 @@ span.pending {
 }
 .checkRow {
   display: grid;
-  grid-template-columns: minmax(180px, 2fr) minmax(175px, 1fr) minmax(
-      110px,
-      1fr
-    ) auto auto;
+  grid-template-columns:
+    minmax(180px, 2fr) minmax(175px, 1fr) minmax(110px, 1fr)
+    auto auto;
   gap: 12px;
   align-items: center;
   padding: 12px 0;
@@ -1150,4 +1149,139 @@ span.pending {
   .checkRow {
     grid-template-columns: 1fr;
   }
+}
+main {
+  max-width: 1080px;
+  margin: 44px auto;
+}
+.intro {
+  font-size: 16px;
+  margin: 10px 0 26px;
+  line-height: 1.55;
+}
+.backtest {
+  padding: 28px;
+}
+.projectList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.projectList button {
+  border: 1px solid var(--line);
+  min-height: 56px;
+  justify-content: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.projectList b {
+  padding: 6px 9px;
+  background: #eeebff;
+  color: var(--purple);
+  border-radius: 6px;
+}
+.backtest .runActions {
+  gap: 16px;
+}
+.backtest .runActions button {
+  min-height: 40px;
+}
+.backtest .decision h2 {
+  font-size: 26px;
+}
+.gateReplay {
+  background: #fafbff;
+  padding: 22px;
+  margin-top: 20px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.gateReplay .primary {
+  display: inline-flex;
+  margin: 6px 0 12px;
+}
+.gateLane h3 {
+  font-size: 24px;
+}
+.gateReplay small,
+section p,
+.observedRoute {
+  font-size: 14px;
+}
+.observedRoute button {
+  padding: 8px;
+}
+.observedRoute b {
+  min-width: 92px;
+}
+form.runActions {
+  margin-bottom: 25px;
+}
+form.runActions label {
+  flex: 1;
+}
+form.runActions button {
+  align-self: end;
+  margin-bottom: 16px;
+}
+@media (max-width: 660px) {
+  main {
+    margin-top: 20px;
+  }
+  .backtest,
+  .gateReplay {
+    padding: 14px;
+  }
+  .observedRoute {
+    gap: 3px;
+  }
+  .gateReplay .bar {
+    flex-wrap: wrap;
+  }
+  .backtest .runActions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+.itemSummary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.itemSummary h2 {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.itemSummary b {
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+.gateReplay .outline {
+  display: inline-flex;
+  margin-right: 10px;
+}
+.backtest .runActions label {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.backtest label {
+  flex-wrap: wrap;
+}
+.backtest .filters button {
+  font-size: 14px;
+  padding: 8px 12px;
+}
+.decision h2 {
+  line-height: 1.35;
+}
+.gateReplay .gateChoice {
+  margin-block: 18px;
+}
+.attempt {
+  padding: 12px 0;
 }

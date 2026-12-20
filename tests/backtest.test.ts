@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { compareStages, backtest, journey } from "../src/backtest";
-const stages = ["Open", "Review", "Done", "Released"].map((name, i) => ({
+const stages = ["Open", "Review", "Done", "Missing first"].map((name, i) => ({
   id: String(i),
   name,
   done: i >= 2,
@@ -32,7 +32,7 @@ test("reopened requests require a fresh stage visit and retain the audit path", 
   const snapshot = { rows, stages };
   expect(backtest(snapshot, "1").map((x) => [x.start, x.outcome])).toEqual([
     [0, "Stage visited"],
-    [2, "Would hold"],
+    [2, "Stage missing"],
   ]);
   expect(backtest(snapshot, "0").map((x) => x.outcome)).toEqual([
     "Stage visited",
@@ -62,15 +62,15 @@ test("the same sample distinguishes unavailable stages, gaps and both directions
     available: i === 3 ? ["0", "2"] : ["0", "1", "2"],
   }));
   expect(compareStages({ stages, rows }, "0", "1")).toEqual([
-    "New hold",
-    "Released",
+    "Missing second",
+    "Missing first",
     "Visited both",
     "Unavailable",
     "Unverified",
   ]);
   expect(compareStages({ stages, rows }, "1", "0")).toEqual([
-    "Released",
-    "New hold",
+    "Missing first",
+    "Missing second",
     "Visited both",
     "Unavailable",
     "Unverified",

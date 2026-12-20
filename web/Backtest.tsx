@@ -1,10 +1,12 @@
 import { GateReplay } from "./GateReplay";
 import { gateCase, validateCase, type GateCase } from "../src/gates";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { backtest, compareStages, type Sample } from "../src/backtest";
 import { invoke } from "./main";
 
-export function Backtest() {
+export function Backtest({ inspect }: { inspect: (key: string) => void }) {
+  const [options, list] = useState<{ key: string; name: string }[]>([]);
+  const [loading, searching] = useState(false);
   const [project, edit] = useState(""),
     [sample, load] = useState<Sample>(),
     [stage, pick] = useState(""),
@@ -12,6 +14,27 @@ export function Backtest() {
     [filter, filterBy] = useState(""),
     [busy, wait] = useState(false),
     [error, show] = useState("");
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(async () => {
+      searching(true);
+      try {
+        const values = await invoke<{ key: string; name: string }[]>(
+          "projects",
+          { query: project },
+        );
+        if (active) list(values);
+      } catch {
+        if (active) list([]);
+      } finally {
+        if (active) searching(false);
+      }
+    }, 280);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [project]);
   const [replay, open] = useState<{
     data: GateCase;
     key?: string;
@@ -58,78 +81,86 @@ export function Backtest() {
   const next = sample && other ? backtest(sample, other) : [];
   const count = (name: string) => rows.filter((r) => r.outcome === name).length;
   return (
-    <section className="backtest">
-      <h2>Test a gate against Jira history</h2>
-      <p>
-        Would completed work have reached Done if every item needed a review
-        stage? Read up to ten recently updated Done items visible to you across
-        this project.
+    <>
+      <h1>Review completed work</h1>
+      <p className="intro">
+        Find work that reached Done without passing through a required stage.
       </p>
-      <div className="runActions">
-        <label>
-          Project key
-          <input
-            value={project}
-            disabled={busy}
-            placeholder="PAY"
-            onChange={(e) => {
-              edit(e.target.value.toUpperCase());
-              load(undefined);
-              show("");
-              pick("");
-              compare("");
-              filterBy("");
-              open(undefined);
-            }}
-          />
-        </label>
-        <button
-          className="outline"
-          onClick={fetchSample}
-          disabled={busy || !project.trim()}
-        >
-          {busy ? "Reading status history…" : "Read completed work"}
-        </button>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {sample && (
-        <>
-          <div className="gateChoice">
-            <label>
-              Required stage in history
-              <select
-                value={stage}
-                onChange={(e) => {
-                  pick(e.target.value);
-                  compare("");
-                  filterBy("");
-                  open(undefined);
+      <section className="backtest">
+        <h2>Project history</h2>
+        <p>
+          Choose a project to inspect up to ten of its most recently updated
+          Done items visible to you.
+        </p>
+        <div className="runActions">
+          <label>
+            Project key
+            <input
+              value={project}
+              disabled={busy}
+              placeholder="Search by project key"
+              list="project-keys"
+              onChange={(e) => {
+                edit(e.target.value.toUpperCase());
+                load(undefined);
+                show("");
+                pick("");
+                compare("");
+                filterBy("");
+                open(undefined);
+              }}
+            />
+          </label>
+          <datalist id="project-keys">
+            {options.map((o) => (
+              <option key={o.key} value={o.key}>
+                {o.name}
+              </option>
+            ))}
+          </datalist>
+          <button
+            className="primary"
+            onClick={fetchSample}
+            disabled={busy || !project.trim()}
+          >
+            {busy ? "Reading status history…" : "Read completed work"}
+          </button>
+        </div>
+        {!sample && !busy && (
+          <div className="projectList">
+            {options.slice(0, 6).map((o) => (
+              <button
+                key={o.key}
+                onClick={() => {
+                  edit(o.key);
+                  show("");
                 }}
               >
-                <option value="">Choose a status</option>
-                {sample.stages
-                  .filter((s) => !s.done)
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            {stage && (
+                <b>{o.key}</b>
+                {o.name}
+              </button>
+            ))}
+            {loading && <small>Reading projects…</small>}
+          </div>
+        )}
+        {error && <p role="alert">{error}</p>}
+        {sample && (
+          <>
+            <div className="gateChoice">
               <label>
-                Compare with
+                First requirement
                 <select
-                  value={other}
+                  value={stage}
                   onChange={(e) => {
-                    compare(e.target.value);
+                    pick(e.target.value);
+                    compare("");
                     filterBy("");
                     open(undefined);
                   }}
                 >
-                  <option value="">No comparison</option>
+                  <option value="">Choose a status</option>
                   {sample.stages
-                    .filter((s) => !s.done && s.id !== stage)
+                    .filter((s) => !s.done)
                     .map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}
@@ -137,153 +168,183 @@ export function Backtest() {
                     ))}
                 </select>
               </label>
-            )}
-          </div>
-          {stage && (
-            <>
-              <div
-                className="decision"
-                data-status={count("Would hold") ? "Blocked" : "Unverified"}
-                aria-live="polite"
-              >
-                <small>
-                  {project} · {rows.length} visible Jira items · Read only
-                </small>
-                <h2>
-                  {count("Would hold")}
-                  {other &&
-                    " → " +
-                      next.filter((r) => r.outcome === "Would hold")
-                        .length}{" "}
-                  would hold
-                </h2>
-                {other ? (
-                  <div className="filters">
-                    {[
-                      "New hold",
-                      "Released",
-                      "Held by both",
-                      "Visited both",
-                      "Unavailable",
-                      "Unverified",
-                    ].map((name) => (
-                      <button
-                        key={name}
-                        disabled={!changes.some((change) => change === name)}
-                        aria-pressed={filter === name}
-                        onClick={() => filterBy(filter === name ? "" : name)}
-                      >
-                        {name} · {changes.filter((c) => c === name).length}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <>
-                    {count("Stage visited")} visited the stage ·{" "}
-                    {count("Unavailable")} unavailable · {count("Unverified")}{" "}
-                    unverified
-                  </>
-                )}
-              </div>
-              <p>
-                Only the latest completion cycle counts. Unavailable stages do
-                not apply to the current issue type. A visit cannot establish
-                who approved. Gaps and histories over 100 changes stay
-                unverified.
-              </p>
-              {rows.map(
-                (row, i) =>
-                  (!filter || changes[i] === filter) && (
-                    <div key={row.key} className="observedRoute">
-                      <button
-                        onClick={async () => {
-                          const { router } = await import("@forge/bridge");
-                          await router.open("/browse/" + row.key);
-                        }}
-                      >
-                        {row.key}
-                      </button>
-                      <span>
-                        {row.gap ??
-                          row.path
-                            .slice(row.start)
-                            .map(
-                              (id) =>
-                                sample.stages.find((s) => s.id === id)?.name,
-                            )
-                            .join(" → ")}
-                      </span>
-                      <b
-                        title={
-                          other
-                            ? row.outcome + " → " + next[i].outcome
-                            : row.outcome
-                        }
-                        className={
-                          (
-                            other
-                              ? changes[i] === "New hold"
-                              : row.outcome === "Would hold"
-                          )
-                            ? "bad"
-                            : ""
-                        }
-                      >
-                        {changes[i] ?? row.outcome}
-                      </b>
-                      {other &&
-                        !["Unverified", "Unavailable"].includes(changes[i]) && (
-                          <button
-                            aria-label={"Replay this change for " + row.key}
-                            onClick={() =>
-                              view(gateCase(sample, i, stage, other))
-                            }
-                          >
-                            Replay this change
-                          </button>
-                        )}
-                    </div>
-                  ),
+              {stage && (
+                <label>
+                  Compare with
+                  <select
+                    value={other}
+                    onChange={(e) => {
+                      compare(e.target.value);
+                      filterBy("");
+                      open(undefined);
+                    }}
+                  >
+                    <option value="">No comparison</option>
+                    {sample.stages
+                      .filter((s) => !s.done && s.id !== stage)
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
               )}
-              <small>
-                Switch the stage to retest the same snapshot. No issue details
-                enter the simulation library or Rovo.
-              </small>
-            </>
-          )}
-        </>
-      )}
-      {replay && (
-        <GateReplay
-          key={JSON.stringify(replay)}
-          data={replay.data}
-          issue={replay.key}
-          names={replay.names}
-          close={() => open(undefined)}
-        />
-      )}
-      <label>
-        Open anonymous regression
-        <input
-          type="file"
-          accept=".json"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (!file) return;
-            try {
-              if (file.size > 4096) throw Error();
-              view({ data: validateCase(JSON.parse(await file.text())) });
-            } catch {
-              open(undefined);
-              invalid(true);
-            }
-          }}
-        />
-      </label>
-      {fileError && (
-        <p role="alert">Choose a valid FlowProof gate regression file.</p>
-      )}
-    </section>
+            </div>
+            {stage && (
+              <>
+                <div
+                  className="decision"
+                  data-status={
+                    count("Stage missing") ? "Blocked" : "Unverified"
+                  }
+                  aria-live="polite"
+                >
+                  <small>
+                    {project} · {rows.length} visible Jira items · Read only
+                  </small>
+                  <h2>
+                    {count("Stage missing")}
+                    {other &&
+                      " → " +
+                        next.filter((r) => r.outcome === "Stage missing")
+                          .length}{" "}
+                    missing the stage
+                  </h2>
+                  {other ? (
+                    <div className="filters">
+                      {[
+                        "Missing second",
+                        "Missing first",
+                        "Missing both",
+                        "Visited both",
+                        "Unavailable",
+                        "Unverified",
+                      ].map((name) => (
+                        <button
+                          key={name}
+                          disabled={!changes.some((change) => change === name)}
+                          aria-pressed={filter === name}
+                          onClick={() => filterBy(filter === name ? "" : name)}
+                        >
+                          {name} · {changes.filter((c) => c === name).length}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      {count("Stage visited")} visited the stage ·{" "}
+                      {count("Unavailable")} unavailable · {count("Unverified")}{" "}
+                      unverified
+                    </>
+                  )}
+                </div>
+                <p>
+                  Only the latest completion cycle counts. Unavailable stages do
+                  not apply to the current issue type. A visit cannot establish
+                  who approved. Gaps and histories over 100 changes stay
+                  unverified.
+                </p>
+                {rows.map(
+                  (row, i) =>
+                    (!filter || changes[i] === filter) && (
+                      <div key={row.key} className="observedRoute">
+                        <button
+                          onClick={async () => {
+                            const { router } = await import("@forge/bridge");
+                            await router.open("/browse/" + row.key);
+                          }}
+                        >
+                          {row.key}
+                        </button>
+                        <span>
+                          {row.gap ??
+                            row.path
+                              .slice(row.start)
+                              .map(
+                                (id) =>
+                                  sample.stages.find((s) => s.id === id)?.name,
+                              )
+                              .join(" → ")}
+                        </span>
+                        <b
+                          title={
+                            other
+                              ? row.outcome + " → " + next[i].outcome
+                              : row.outcome
+                          }
+                          className={
+                            (
+                              other
+                                ? changes[i] === "Missing second"
+                                : row.outcome === "Stage missing"
+                            )
+                              ? "bad"
+                              : ""
+                          }
+                        >
+                          {changes[i] ?? row.outcome}
+                        </b>
+                        <button onClick={() => inspect(row.key)}>
+                          Inspect
+                        </button>
+                        {other &&
+                          !["Unverified", "Unavailable"].includes(
+                            changes[i],
+                          ) && (
+                            <button
+                              aria-label={"Replay this change for " + row.key}
+                              onClick={() =>
+                                view(gateCase(sample, i, stage, other))
+                              }
+                            >
+                              Replay this change
+                            </button>
+                          )}
+                      </div>
+                    ),
+                )}
+                <small>
+                  Switch stages to compare the same work. Only numbered paths
+                  can be shared with Rovo.
+                </small>
+              </>
+            )}
+          </>
+        )}
+        {replay && (
+          <GateReplay
+            key={JSON.stringify(replay)}
+            data={replay.data}
+            issue={replay.key}
+            inspect={inspect}
+            names={replay.names}
+            close={() => open(undefined)}
+          />
+        )}
+        <label>
+          Open anonymous regression
+          <input
+            type="file"
+            accept=".json"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              try {
+                if (file.size > 4096) throw Error();
+                view({ data: validateCase(JSON.parse(await file.text())) });
+              } catch {
+                open(undefined);
+                invalid(true);
+              }
+            }}
+          />
+        </label>
+        {fileError && (
+          <p role="alert">Choose a valid FlowProof gate regression file.</p>
+        )}
+      </section>
+    </>
   );
 }

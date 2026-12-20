@@ -54,7 +54,7 @@ const source = {
   fields: {
     summary: "Vendor payment",
     project: { id: "456" },
-    labels: ["flowproof-demo"],
+    labels: ["flowproof-ready"],
     assignee: { accountId: "reviewer" },
     reporter: { accountId: "requester" },
     status: { statusCategory: { key: "done" }, id: "10" },
@@ -81,7 +81,7 @@ async function requestJira(path: string, options?: { body: string }) {
     return Response.json({
       issues: Array.from({ length: matchCount }, () => ({
         key: "FPAY-22",
-        fields: { summary: "[FlowProof demo] Process FPAY-21" },
+        fields: { summary: "Follow up on FPAY-21" },
       })),
     });
   if (path.endsWith("/issue")) {
@@ -96,7 +96,7 @@ mock.module("@forge/api", () => ({
   default: { asUser: () => ({ requestJira }), asApp: () => ({ requestJira }) },
   route: String.raw,
 }));
-const { processPayment, investigate } = await import("../src/index");
+const { processPayment } = await import("../src/index");
 beforeEach(() => {
   data.clear();
   created = 0;
@@ -109,9 +109,7 @@ test("permission denial and admin checks fail closed", async () => {
   status = 403;
   await expect(call("protect")).rejects.toThrow("403");
   status = 200;
-  await expect(call("sampleRequest", { project: "FPAY" })).rejects.toThrow(
-    "permission",
-  );
+
   await expect(
     call("audit", { key: "FPAY-21", terms: "private" }),
   ).rejects.toThrow("administrator");
@@ -138,14 +136,7 @@ test("ambiguous or missing reconciliation never unlocks an uncertain delivery", 
   expect((await call("protect")).state).toContain("Reconciled");
   expect(created).toBe(1);
 });
-test("deferred confirmation and real confirmation use the same lock", async () => {
-  expect((await call("protect", { key: "FPAY-21", defer: true })).state).toBe(
-    "Confirmation deferred",
-  );
-  expect((await call("history"))[0].state).toBe("Reconciled");
-  await processPayment({ issueKey: "FPAY-21" });
-  expect(created).toBe(1);
-});
+
 test("edits after approval and project restrictions stop writes", async () => {
   changed = true;
   expect((await call("protect")).state).toContain("changed");
@@ -155,70 +146,4 @@ test("edits after approval and project restrictions stop writes", async () => {
     "did not confirm",
   );
   expect(created).toBe(0);
-});
-test("Rovo tool respects a redacted snapshot and rejects expired IDs", async () => {
-  const { sample } = await import("../src/model");
-  const runId = await call("shareRun", {
-    settings: { ...sample, count: 137, burst: 3, seed: 41 },
-    mask: 5,
-    scenario: 2,
-  });
-  const result = await investigate({ runId });
-  expect([result.failed, result.proposedFailures, result.remaining]).toEqual([
-    131, 59, 0,
-  ]);
-  data.clear();
-  await expect(investigate({ runId })).rejects.toThrow("expired");
-});
-test("pinned release evidence agrees across Rovo, MCP and exports", async () => {
-  const { sample } = await import("../src/model");
-  const { report } = await import("../src/decision");
-  const { comparePolicies } = await import("../src/tools");
-  const point = { baseline: 3, mask: 1, scenario: 6, event: 4, fork: 0 };
-  const runId = await call("shareRun", { settings: sample, ...point });
-  const result = await investigate({ runId });
-  const stats = report(sample, point).impact;
-  expect(stats).toEqual({
-    newCases: 413,
-    remaining: 31,
-    fixed: 0,
-    tasks: [484, 1786],
-    exposures: [243, 243],
-    validControls: 24,
-    validControlsHeld: 0,
-  });
-  expect(result.impact).toEqual(stats);
-  expect(comparePolicies({ baseline: 3, proposal: 1 }).impact).toEqual(stats);
-});
-test("Rovo distinguishes the activation point from the changed side effect", async () => {
-  const { sample } = await import("../src/model");
-  const runId = await call("shareRun", {
-    settings: sample,
-    mask: 7,
-    scenario: 6,
-    fork: 1,
-  });
-  const result = await investigate({ runId });
-  expect(result.selectedForkEvent).toBe(2);
-  expect(result.selectedFirstDifference).toBe(5);
-  expect(result.selectedChange).toEqual({
-    event: 5,
-    before: "Ticket created",
-    after: "Duplicate suppressed",
-  });
-});
-test("late forks cannot erase earlier duplicate side effects", async () => {
-  const { sample } = await import("../src/model");
-  const runId = await call("shareRun", {
-    settings: sample,
-    mask: 7,
-    scenario: 6,
-    fork: 5,
-  });
-  const r = await investigate({ runId });
-  expect(r.proposedFailures).toBe(0);
-  expect(r.selectedForkEvent).toBe(6);
-  expect(r.selectedFirstDifference).toBeNull();
-  expect(r.selectedChange).toBeNull();
-  expect(r.selectedProposalStillFails).toBe(true);
 });

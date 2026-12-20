@@ -1,22 +1,10 @@
 import api, { route } from "@forge/api";
 import { kvs, WhereConditions } from "@forge/kvs";
-import { randomUUID, createHash } from "node:crypto";
-import { assess, snapshot } from "./evidence";
-import { firstDifference, gate, impact, minimize } from "./decision";
-import { defaults, labels, descriptor } from "./profiles";
-import type { Settings } from "./model";
+import { randomUUID } from "node:crypto";
+import { assess } from "./evidence";
 import { journey, type Stage } from "./backtest";
+import type { Workflow } from "./model";
 import Resolver from "@forge/resolver";
-import {
-  run,
-  sample,
-  replay,
-  titles,
-  guards,
-  Workflow,
-  generate,
-  guardOptions,
-} from "./model";
 const resolver = new Resolver();
 async function json(
   response: Response | { ok: boolean; status: number; json(): Promise<any> },
@@ -29,6 +17,21 @@ async function json(
     );
   return response.json();
 }
+resolver.define("projects", async ({ payload }) => {
+  const query = String(payload.query ?? "")
+    .trim()
+    .slice(0, 80);
+  const response = await json(
+    await api
+      .asUser()
+      .requestJira(
+        route`/rest/api/3/project/search?maxResults=25&orderBy=name&query=${query}`,
+      ),
+  );
+  return response.values.map(
+    ({ key, name }: { key: string; name: string }) => ({ key, name }),
+  );
+});
 resolver.define("backtest", async ({ payload }) => {
   const project = String(payload.project ?? "")
     .trim()
@@ -374,87 +377,10 @@ resolver.define("audit", async ({ payload }) => {
     links.push("Additional paths unverified");
   return { paths: [...paths, ...links], ...(admin ? { policy } : {}) };
 });
-resolver.define("library", async ({ context, payload }) => {
-  if (!context.accountId) throw Error("Sign in to use the regression library.");
-  const prefix = "suite:" + context.accountId + ":";
-  if (payload.settings) {
-    const settings = JSON.stringify(snapshot(payload.settings));
-    const id = createHash("sha256").update(settings).digest("hex");
-    await kvs.set(prefix + id, settings);
-  }
-  const result = await kvs
-    .query()
-    .where("key", WhereConditions.beginsWith(prefix))
-    .limit(20)
-    .cursor(payload.cursor ?? undefined)
-    .getMany<string>();
-  return {
-    suites: result.results.map((i) => JSON.parse(i.value)),
-    cursor: result.nextCursor ?? null,
-  };
-});
-resolver.define("shareRun", async ({ payload }) => {
-  const token = randomUUID();
-  const safe = snapshot(payload.settings);
-  await kvs.set(
-    "run:" + token,
-    {
-      settings: JSON.stringify(safe),
-      scenario: Math.min(
-        safe.count,
-        Math.max(1, Number(payload.scenario) || 1),
-      ),
-      mask: Number(payload.mask) & 7,
-      baseline: Number(payload.baseline) & 7,
-      fork: Math.max(0, Math.floor(Number(payload.fork) || 0)),
-    },
-    { ttl: { unit: "MINUTES", value: 60 } },
-  );
-  return token;
-});
-resolver.define("sampleRequest", async ({ payload, context }) => {
-  const projectKey = String(payload.project);
-  if (!/^[A-Z][A-Z0-9_]{1,9}$/.test(projectKey) || !context.accountId)
-    throw Error("Enter a valid Jira project key.");
-  const { permissions } = await json(
-    await api
-      .asUser()
-      .requestJira(
-        route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=CREATE_ISSUES,ASSIGN_ISSUES,TRANSITION_ISSUES,BROWSE_PROJECTS`,
-      ),
-  );
-  if (
-    ![
-      "CREATE_ISSUES",
-      "ASSIGN_ISSUES",
-      "TRANSITION_ISSUES",
-      "BROWSE_PROJECTS",
-    ].every((p) => permissions[p]?.havePermission)
-  )
-    throw Error(
-      "This project requires permission to view, create, assign and transition tasks.",
-    );
-  const r = await json(
-    await api.asApp().requestJira(route`/rest/api/3/issue`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fields: {
-          project: { key: projectKey },
-          issuetype: { name: "Task" },
-          summary: "[FlowProof demo] Review fictional vendor payment",
-          labels: [
-            "flowproof-demo",
-            ...(payload.restricted ? ["flowproof-restricted"] : []),
-          ],
-          assignee: { accountId: context.accountId },
-        },
-      }),
-    }),
-  );
-  return r.key;
-});
-async function protect(key: string, history = false, defer = false) {
+resolver.define("review", async ({ payload }) =>
+  protect(payload.key, false, true),
+);
+async function protect(key: string, history = false, review = false) {
   if (!/^[A-Z][A-Z0-9_]+-\d+$/.test(key)) throw Error("Invalid issue key");
   const jira = api.asUser();
   const issue = await json(
@@ -496,7 +422,7 @@ async function protect(key: string, history = false, defer = false) {
       const found = matches.issues;
       if (
         found.length === 1 &&
-        found[0].fields.summary === "[FlowProof demo] Process " + issue.key
+        found[0].fields.summary === "Follow up on " + issue.key
       ) {
         const recovered = { state: "Reconciled", key: found[0].key };
         await kvs.set(id, recovered);
@@ -510,6 +436,12 @@ async function protect(key: string, history = false, defer = false) {
     return attempts;
   }
   async function log(receipt: Receipt) {
+    if (review)
+      return {
+        state: receipt.state,
+        summary: f.summary,
+        status: f.status.name,
+      };
     const now = Date.now();
     await kvs.set(
       prefix + (9999999999999 - now) + ":" + randomUUID(),
@@ -519,7 +451,7 @@ async function protect(key: string, history = false, defer = false) {
     return receipt;
   }
   if (
-    !f.labels.includes("flowproof-demo") ||
+    !f.labels.includes("flowproof-ready") ||
     f.status.statusCategory.key !== "done" ||
     !f.assignee?.accountId ||
     !f.reporter?.accountId ||
@@ -527,7 +459,7 @@ async function protect(key: string, history = false, defer = false) {
   )
     return log({
       state:
-        "Blocked · Require a completed demo request and independent reviewer",
+        "Blocked · Requires flowproof-ready, Done and a reviewer other than the reporter",
     });
   const changes = await json(
     await jira.requestJira(
@@ -574,6 +506,7 @@ async function protect(key: string, history = false, defer = false) {
   );
   if (assessment.restricted)
     return log({ state: "Blocked · ContextVault · " + assessment.reason });
+  if (review) return log({ state: "Independent completion verified" });
   const project = await json(
     await jira.requestJira(route`/rest/api/3/project/${f.project.id}`),
   );
@@ -600,15 +533,13 @@ async function protect(key: string, history = false, defer = false) {
         fields: {
           project: { id: project.id },
           issuetype: { id: type.id },
-          summary: "[FlowProof demo] Process " + issue.key,
+          summary: "Follow up on " + issue.key,
           labels: ["flowproof-" + issue.id],
         },
       }),
     });
     receipt = response.ok
-      ? defer
-        ? { state: "Confirmation deferred" }
-        : { state: "Created", key: (await response.json()).key }
+      ? { state: "Created", key: (await response.json()).key }
       : {
           state:
             response.status >= 500
@@ -622,9 +553,7 @@ async function protect(key: string, history = false, defer = false) {
   return log(receipt);
 }
 resolver.define("history", ({ payload }) => protect(payload.key, true));
-resolver.define("protect", ({ payload }) =>
-  protect(payload.key, false, payload.defer === true),
-);
+resolver.define("protect", ({ payload }) => protect(payload.key));
 export const handler = resolver.getDefinitions();
 export const processPayment = async ({ issueKey }: { issueKey: string }) => {
   const receipt = await protect(issueKey);
@@ -639,143 +568,3 @@ export const processPayment = async ({ issueKey }: { issueKey: string }) => {
     );
   return receipt;
 };
-export async function investigate(input: {
-  profile?: string;
-  runId?: string;
-  burst?: number;
-  limit?: number;
-  seed?: number;
-  count?: number;
-  scenario?: number;
-}) {
-  const chosen = defaults(input.runId ? undefined : input.profile);
-  let settings: Settings = {
-    ...sample,
-    ...chosen,
-    burst: Math.max(1, Math.min(100, Math.floor(Number(input.burst) || 5))),
-    limit: Math.max(
-      1,
-      Math.min(
-        descriptor(chosen).max,
-        Math.floor(Number(input.limit) || chosen.limit),
-      ),
-    ),
-    seed: Number(input.seed) || 17,
-  };
-  settings.count = Math.min(
-    2000,
-    Math.max(1, Math.floor(Number(input.count) || 1000)),
-  );
-  let baseline = 0,
-    proposed = 7,
-    fork = 0;
-  if (input.runId) {
-    if (!/^[a-f\d-]{36}$/.test(input.runId)) throw Error("Invalid run ID");
-    const saved = await kvs.get<{
-      settings: string;
-      scenario: number;
-      mask: number;
-      fork?: number;
-      baseline?: number;
-    }>("run:" + input.runId);
-    if (!saved) throw Error("Run expired. Open Rovo from FlowProof again.");
-    settings = JSON.parse(saved.settings);
-    input.scenario = saved.scenario;
-    proposed = saved.mask;
-    baseline = saved.baseline ?? 0;
-    fork = saved.fork ?? 0;
-  }
-  const cases = generate(settings);
-  const selected = cases[Number(input.scenario) - 1];
-  const before = run(settings, baseline, cases);
-  const proposalRun = run(settings, proposed, cases);
-  const outcomes = new Map([
-    [baseline, before.failed],
-    [proposed, proposalRun.failed],
-  ]);
-  function failures(m: number) {
-    if (!outcomes.has(m)) outcomes.set(m, run(settings, m, cases).failed);
-    return outcomes.get(m)!;
-  }
-  const mask = guardOptions.find((m) => !failures(m)) ?? 7;
-  function evidence(
-    c: (typeof cases)[number],
-    guard: number,
-    end?: number,
-    start = 0,
-    changed?: number | null,
-  ) {
-    const steps = replay(c, settings, guard, start, baseline).slice(0, end);
-    return steps
-      .map((s, i) => ({ ...s, event: i + 1 }))
-      .filter(
-        (s, i) =>
-          i < 4 ||
-          i === steps.length - 1 ||
-          i === start ||
-          i + 1 === changed ||
-          (steps.findIndex((v) => v.title === s.title) === i &&
-            s.actor !== "Workflow"),
-      )
-      .filter((v, i) => i < 11 || v.event === changed);
-  }
-  const original = selected ? replay(selected, settings, baseline) : [];
-  const candidate = selected
-    ? replay(selected, settings, proposed, fork, baseline)
-    : [];
-  const difference = firstDifference(original, candidate);
-  return {
-    ...gate(settings, failures(proposed)),
-    impact: impact(before, proposalRun),
-    selectedFirstDifference: difference,
-    selectedChange: difference
-      ? {
-          event: difference,
-          before: original[difference - 1]?.title ?? "Ended",
-          after: candidate[difference - 1]?.title ?? "Ended",
-        }
-      : null,
-    removalCost: guards.flatMap((guard, i) =>
-      mask & (1 << i) ? [{ guard, failures: failures(mask ^ (1 << i)) }] : [],
-    ),
-    source: settings.plan
-      ? "Imported path simulation. Permissions and trigger behavior unverified."
-      : descriptor(settings).name + " · fictional simulation only",
-    proposedGuards: guards.filter((_, i) => proposed & (1 << i)),
-    proposedFailures: failures(proposed),
-    selected,
-    baselineGuards: guards.filter((_, i) => baseline & (1 << i)),
-    selectedTrace: selected
-      ? evidence(selected, baseline, undefined, 0, difference)
-      : [],
-    selectedForkEvent: fork + 1,
-    selectedProposal: selected
-      ? evidence(selected, proposed, undefined, fork, difference)
-      : [],
-    selectedProposalStillFails: selected
-      ? candidate.some((step) => step.fail !== undefined)
-      : undefined,
-    correctedTrace: selected ? evidence(selected, mask) : [],
-    settings: {
-      profile: settings.profile,
-      reviewer: settings.reviewer,
-      allReviews: settings.allReviews,
-      seed: settings.seed,
-      count: settings.count,
-      limit: settings.limit,
-      burst: settings.burst,
-      order: settings.order,
-    },
-    failed: before.failed,
-    findings: before.findings.map((f, i) => ({
-      name: labels(settings)[i],
-      count: f.count,
-      minimumDeliveries: f.example
-        ? minimize(settings, f.example, baseline, i)?.deliveries
-        : undefined,
-      trace: f.example ? evidence(f.example, baseline, f.length) : [],
-    })),
-    suggestions: guards.filter((_, i) => mask & (1 << i)),
-    remaining: failures(mask),
-  };
-}

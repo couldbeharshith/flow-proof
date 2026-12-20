@@ -72,7 +72,7 @@ export function backtest({ stages, rows }: Sample, required: string) {
             ? "Unavailable"
             : met
               ? "Stage visited"
-              : "Would hold",
+              : "Stage missing",
     };
   });
 }
@@ -84,7 +84,7 @@ export function compareStages(sample: Sample, first: string, second: string) {
     const b = after[i].outcome;
     if (a === "Unverified" || b === "Unverified") return "Unverified";
     if (a === "Unavailable" || b === "Unavailable") return "Unavailable";
-    if (a === b) return a === "Would hold" ? "Held by both" : "Visited both";
-    return b === "Would hold" ? "New hold" : "Released";
+    if (a === b) return a === "Stage missing" ? "Missing both" : "Visited both";
+    return b === "Stage missing" ? "Missing second" : "Missing first";
   });
 }

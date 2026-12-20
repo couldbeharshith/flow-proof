@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ArrowRight, GitBranch } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { inspect, type Workflow } from "../src/model";
-import { automation, paths, type Plan } from "../src/import";
+import { automation, paths } from "../src/import";
 import { invoke } from "./main";
-export function Studio({ apply }: { apply: (p: Plan | undefined) => void }) {
+export function Studio() {
   const [workflow, load] = useState<Workflow>(),
     [review, pick] = useState(""),
     [error, show] = useState(""),
@@ -37,14 +37,14 @@ export function Studio({ apply }: { apply: (p: Plan | undefined) => void }) {
   const unknown = [
     "Transition conditions and validators",
     "Reviewer identity and delivery order",
-    ...(rules?.unknown ?? ["Assumed task creation and external copy"]),
+    ...(rules?.unknown ?? ["No automation export supplied"]),
   ];
   return (
     <section>
       <h2>Workflow paths</h2>
       <p>
-        Load a Jira workflow and map its review step. The simulator explores the
-        shortest route with and without review for each completion status.
+        Load a Jira workflow and map its review step. Inspect the shortest route
+        with and without review for each completion status.
       </p>
       <button className="outline" disabled={busy} onClick={() => request(true)}>
         Browse Jira workflows
@@ -52,7 +52,14 @@ export function Studio({ apply }: { apply: (p: Plan | undefined) => void }) {
       <label>
         Workflow name
         {list.length ? (
-          <select value={name} onChange={(e) => set(e.target.value)}>
+          <select
+            value={name}
+            onChange={(e) => {
+              load(undefined);
+              pick("");
+              set(e.target.value);
+            }}
+          >
             <option value="">Choose workflow</option>
             {list.map((n) => (
               <option key={n}>{n}</option>
@@ -178,29 +185,6 @@ export function Studio({ apply }: { apply: (p: Plan | undefined) => void }) {
         </>
       )}
       <p>Unverified · {unknown.join(" · ")}</p>
-      <button
-        className="primary"
-        disabled={
-          !routes.length ||
-          !review ||
-          (!effect?.create && !effect?.copy && !!effect)
-        }
-        onClick={() =>
-          apply({
-            name: workflow!.name,
-            paths: routes,
-            unknown,
-            create: effect?.create ?? true,
-            copy: effect?.copy ?? true,
-          })
-        }
-      >
-        <GitBranch />
-        Run imported paths
-      </button>
-      <button onClick={() => apply(undefined)}>
-        Restore fictional workflow
-      </button>
     </section>
   );
 }
