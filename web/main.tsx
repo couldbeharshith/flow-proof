@@ -1,3 +1,4 @@
+import { Backtest } from "./Backtest";
 import { Trace } from "./Trace";
 import {
   firstDifference,
@@ -1022,9 +1023,12 @@ function App() {
                 </button>
               ))}
             </section>
-            <Studio
-              apply={(plan) => simulate(plan ? { ...draft, plan } : sample)}
-            />
+            <div className="studioTools">
+              <Backtest />
+              <Studio
+                apply={(plan) => simulate(plan ? { ...draft, plan } : sample)}
+              />
+            </div>
           </div>
         </div>
         {page === 3 && (

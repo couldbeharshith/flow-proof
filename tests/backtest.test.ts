@@ -1,0 +1,57 @@
+import { test, expect } from "bun:test";
+import { backtest, journey } from "../src/backtest";
+const stages = ["Open", "Review", "Done", "Released"].map((name, i) => ({
+  id: String(i),
+  name,
+  done: i >= 2,
+}));
+const change = (from: string, to: string) => ({
+  items: [{ fieldId: "status", from, to }],
+});
+const page = (...values: ReturnType<typeof change>[]) => ({
+  values,
+  startAt: 0,
+  total: values.length,
+  isLast: true,
+});
+test("reopened requests require a fresh stage visit and retain the audit path", () => {
+  const rows = [
+    journey(
+      "PAY-1",
+      "3",
+      page(change("0", "1"), change("1", "2"), change("2", "3")),
+      stages,
+    ),
+    journey(
+      "PAY-2",
+      "2",
+      page(change("1", "2"), change("2", "0"), change("0", "2")),
+      stages,
+    ),
+  ];
+  const snapshot = { rows, stages };
+  expect(backtest(snapshot, "1").map((x) => [x.start, x.outcome])).toEqual([
+    [0, "Stage visited"],
+    [2, "Would hold"],
+  ]);
+  expect(backtest(snapshot, "0").map((x) => x.outcome)).toEqual([
+    "Stage visited",
+    "Stage visited",
+  ]);
+  expect(rows[1].path).toEqual(["1", "2", "0", "2"]);
+  expect(() => backtest(snapshot, "2")).toThrow();
+});
+test("unknown, truncated, discontinuous and stale status histories cannot verify a gate", () => {
+  const rows = [
+    page(),
+    page(change("1", "3")),
+    page(change("0", "1"), change("0", "2")),
+    page(change("7", "2")),
+    { ...page(change("1", "2")), isLast: false },
+    { ...page(change("1", "2")), startAt: 1 },
+    page(change("3", "2")),
+  ].map((p) => journey("PAY-3", "2", p, stages));
+  expect(
+    backtest({ rows, stages }, "1").every((r) => r.outcome === "Unverified"),
+  ).toBe(true);
+});

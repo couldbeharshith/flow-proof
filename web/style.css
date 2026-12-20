@@ -1013,3 +1013,37 @@ span.pending {
     flex-direction: column;
   }
 }
+.studioTools {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+.backtest .runActions label {
+  flex: 1;
+  min-width: 140px;
+  margin: 0;
+}
+.backtest .runActions {
+  align-items: flex-end;
+}
+.backtest input {
+  max-width: 100%;
+}
+.observedRoute {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.observedRoute span {
+  flex: 1 1 135px;
+  overflow-wrap: anywhere;
+}
+.observedRoute button {
+  color: var(--purple);
+  padding: 6px 0;
+}

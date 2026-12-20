@@ -137,6 +137,20 @@ async function checkJira() {
   await click("Overlap reads");
   await frame.getByText("B creates").waitFor();
   await openStudio();
+  await frame.locator(".backtest input").fill("FPAY");
+  await click("Read completed work");
+  await frame
+    .getByLabel("Required stage in history")
+    .selectOption({ label: "In Progress" });
+  const sample = await frame.locator(".observedRoute button").allTextContents();
+  assert(sample.length > 0 && sample.length <= 10);
+  await frame
+    .getByLabel("Required stage in history")
+    .selectOption({ label: "Backlog" });
+  assert.deepEqual(
+    await frame.locator(".observedRoute button").allTextContents(),
+    sample,
+  );
   await click("Browse Jira workflows");
   await frame
     .locator("select")

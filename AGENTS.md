@@ -13,6 +13,10 @@ The canonical repository is [couldbeharshith/flow-proof](https://github.com/coul
 
 **Break your workflows before they break your business.** Build for Codegeist 2026, Apps for Software Teams. A payments engineering lead needs to decide whether a Jira automation change is safe to ship. Make that decision possible from reproducible evidence. Use fictional vendor payments throughout. Never move money.
 
+## Review-stage backtest
+
+Simulation Studio reads up to ten recently updated Done issues via asUser for a single project. src/backtest.ts counts visits in the latest completion cycle only. Never infer authorization or approval from a visit. Missing histories, unknown status IDs, discontinuities or over 100 changes are unverified. Return only status paths, keys and generic gaps. Exclude this sample from KVS, exports and agent prompts. Recheck the history sample before creating more FPAY work because update order matters.
+
 ## Independent release review
 
 For each competition release, ask a separate read-only judge agent to assess the actual implementation, onboarding, test evidence and demo against the [official criteria](https://codegeist2026.devpost.com/rules). Give equal weight to technical implementation, design, potential impact, innovation and presentation. Require a score out of ten for each, the mean, evidence limits and concrete failure cases. Preserve the same rubric between rounds. Fix reproducible issues and ask for reassessment. Record the reviewed commit and results in TODO.md. The internal target is at least 9/10. Never count an agent score as live verification or an official result.
@@ -25,7 +29,7 @@ For restricted access checks use Node 24 and `node tests/jira.mts --production -
 
 The private video uses production browser recordings. Lead with a deployment failure, keep RaceGuard for the final live operation, and label captured MCP responses. Use only original music or licensed audio. Preserve smooth pointer motion, legible English captions and short transitions when recapturing. Do not substitute a slideshow. Use fresh fictional issues for every live race and verify creation independently by JQL.
 
-Production 2.3.0 is installed on the FPAY site. Use `bun tests/jira.mts --production` for a smoke test. Retrieve the current Jira link from [Distribution](https://developer.atlassian.com/console/myapps/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6/manage/distribution). Copy it without regenerating it. Keep the signed link private. Update [PRIVACY.md](PRIVACY.md) if data use changes. The owner approved production and judge sharing only. Do not submit to Marketplace or Devpost or publish the video without separate approval.
+Production 2.4.0 is installed on the FPAY site. Use `bun tests/jira.mts --production` for a smoke test. Retrieve the current Jira link from [Distribution](https://developer.atlassian.com/console/myapps/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6/manage/distribution). Copy it without regenerating it. Keep the signed link private. Update [PRIVACY.md](PRIVACY.md) if data use changes. The owner approved production and judge sharing only. Do not submit to Marketplace or Devpost or publish the video without separate approval.
 
 See the judge walkthrough and bonus prerequisites in [TODO.md](TODO.md). The local demo video is intentionally excluded from Git pending publication approval. Preserve the difference between a development or staging installation and a shareable production link.
 
@@ -39,7 +43,7 @@ For a fast demo, start on seed 17. Show PAY-6 event 5, then open Overview, pin t
 
 The live Jira Automation flow **FlowProof · Process reviewed payment** is manually triggered in FPAY. Its configuration is a separate Custom UI resource under `automation/`. Use **Use triggering work item** to bind the issue key and save the step. The automation runs through its configured account. Do not enable automatic triggering on unrelated spaces.
 
-Production 2.3.0 exposes seven read-only simulation tools through [Forge MCP](https://mcp.atlassian.com/forge/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6). Use OAuth consent on the demo site and list tools before invoking. Use fictional examples only. The separate flowproof-judge-26.atlassian.net Jira Free installation has no FPAY fixtures. Agents can pass profile payment, deploy or incident for generation, comparison, replay, suggestion and investigation. Pass a shared run reference to investigate an imported suite. The Jira write action must stay out of MCP and Rovo. No secrets are required in a local environment file.
+Production 2.4.0 exposes seven read-only simulation tools through [Forge MCP](https://mcp.atlassian.com/forge/3b82d5ff-e82e-4d9a-9f26-228c8a9f12c6). Use OAuth consent on the demo site and list tools before invoking. Use fictional examples only. The separate flowproof-judge-26.atlassian.net Jira Free installation has no FPAY fixtures. Agents can pass profile payment, deploy or incident for generation, comparison, replay, suggestion and investigation. Pass a shared run reference to investigate an imported suite. The Jira write action must stay out of MCP and Rovo. No secrets are required in a local environment file.
 
 ## The experience judges should remember
 

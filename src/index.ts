@@ -5,6 +5,7 @@ import { assess, snapshot } from "./evidence";
 import { firstDifference, gate, impact, minimize } from "./decision";
 import { defaults, labels, descriptor } from "./profiles";
 import type { Settings } from "./model";
+import { journey, type Stage } from "./backtest";
 import Resolver from "@forge/resolver";
 import {
   run,
@@ -28,6 +29,67 @@ async function json(
     );
   return response.json();
 }
+resolver.define("backtest", async ({ payload }) => {
+  const project = String(payload.project ?? "")
+    .trim()
+    .toUpperCase();
+  if (!/^[A-Z][A-Z0-9_]{1,9}$/.test(project))
+    throw Error("Enter a project key.");
+  const jira = api.asUser();
+  const types = await json(
+    await jira.requestJira(route`/rest/api/3/project/${project}/statuses`),
+  );
+  const catalog = new Map<string, Stage>();
+  for (const type of types)
+    for (const s of type.statuses) {
+      if (s.statusCategory?.key && s.id && s.name)
+        catalog.set(s.id, {
+          id: s.id,
+          name: s.name,
+          done: s.statusCategory.key === "done",
+        });
+    }
+  const stages = [...catalog.values()];
+  const result = await json(
+    await jira.requestJira(route`/rest/api/3/search/jql`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jql:
+          'project = "' +
+          project +
+          '" AND statusCategory = Done ORDER BY updated DESC, key DESC',
+        fields: ["status"],
+        maxResults: 10,
+      }),
+    }),
+  );
+  const issues: {
+    id: string;
+    key: string;
+    fields: { status: { id: string } };
+  }[] = result.issues;
+  const rows = [];
+  for (let i = 0; i < issues.length; i += 4) {
+    rows.push(
+      ...(await Promise.all(
+        issues.slice(i, i + 4).map(async (issue) => {
+          try {
+            const page = await json(
+              await jira.requestJira(
+                route`/rest/api/3/issue/${issue.id}/changelog?maxResults=100`,
+              ),
+            );
+            return journey(issue.key, issue.fields.status.id, page, stages);
+          } catch {
+            return { key: issue.key, path: [], gap: "History unavailable" };
+          }
+        }),
+      )),
+    );
+  }
+  return { stages, rows };
+});
 resolver.define("workflows", async () => {
   const names: string[] = [];
   for (let start = 0; start < 1000;) {

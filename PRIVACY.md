@@ -6,7 +6,7 @@ FlowProof tests workflows and protects selected Jira actions. Use fictional reco
 
 ## What FlowProof processes
 
-- The simulation uses generated examples. Workflow analysis reads Jira configuration and can parse exported rules in the browser.
+- The simulation uses generated examples. The optional review-stage backtest reads project statuses and status changes for up to ten visible Done items as the signed-in user. FlowProof keeps the sample in the open app session and excludes it from stored suites, downloads and Rovo. Workflow analysis reads Jira configuration and can parse exported rules in the browser.
 - When you inspect Jira items or run protected actions, FlowProof may read project and issue identifiers, summaries, descriptions, links, permissions, assignment, reporter and transition history, including account identifiers and display names. These checks support approval verification, disclosure detection, duplicate prevention and recovery. Teamwork Graph helps identify related items.
 - Review requests and processing tasks created through the app or configured automation are Jira records. Their visibility, history and retention follow your Jira settings.
 
