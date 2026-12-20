@@ -177,7 +177,9 @@ export function Studio({
                     ))}
                 </div>
               )}
-              <Rehearsal key={review} workflow={workflow} review={review} />
+              {candidate && (
+                <Rehearsal key={review} workflow={workflow} review={review} />
+              )}
             </div>
           )}
           {review && (

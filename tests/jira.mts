@@ -27,6 +27,7 @@ async function checkJira() {
   const click = (name: string) =>
     f.getByRole("button", { name, exact: true }).click();
   await f.getByText("Test a workflow change").waitFor({ timeout: 300000 });
+  await page.bringToFront();
   await click("Review history");
   if (process.argv.includes("--limited")) {
     const result = await page.request.get(
@@ -116,7 +117,19 @@ async function checkJira() {
   if (process.argv.includes("--suite")) {
     await f.getByLabel(/Only allow entry into Done/).check();
     await f.getByText(/0 potential bypass paths/).waitFor();
+    const preview = f.locator(".rehearsal");
+    await preview.locator("summary").click();
+    await preview.getByLabel("Project key").fill("FPAY");
+    await click("Check completions");
+    await preview.locator(".recentEdge").first().waitFor();
+    assert.equal(await preview.locator(".recentEdge").count(), total);
+    const note = decodeURIComponent(
+      (await preview.locator("a").getAttribute("href"))!,
+    );
+    assert.match(note, /completion steps/);
+    assert.doesNotMatch(note, /FPAY|Backlog|In Progress/);
     await f.getByLabel(/Only allow entry into Done/).uncheck();
+    await preview.waitFor({ state: "detached" });
     await f.getByLabel("Create a task", { exact: true }).check();
     await f.getByLabel("Copy the description to another audience").check();
     await click("Test these paths");
@@ -124,6 +137,10 @@ async function checkJira() {
     await f
       .getByLabel("Text to test for disclosure")
       .fill("Supplier bank details");
+    const count = f.getByLabel("Number of tests");
+    await count.fill("1");
+    await f.getByText(/get all five review/).waitFor();
+    await count.fill("1000");
     await click("Run 1,000 tests");
     await f.getByText("0 failed in proposal", { exact: true }).waitFor();
     assert.equal(
@@ -140,6 +157,13 @@ async function checkJira() {
     assert(checks > 0);
     await click("Download checks");
     await f.locator(".findings button:visible").nth(1).click();
+    await f.getByLabel("Replay scenario").fill("568");
+    await click("Go");
+    await f
+      .getByText(/PAY-568 ·/)
+      .first()
+      .waitFor();
+    await click("Shortest trace");
     await click("Minimize failure");
     await f.locator(".reduction").waitFor();
     await click("Restart");

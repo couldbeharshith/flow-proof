@@ -54,7 +54,7 @@ export function Rehearsal({
   ].join("\n");
   return (
     <details className="rehearsal">
-      <summary>Would this change block recent work?</summary>
+      <summary>Would this restriction block recent work?</summary>
       <p>
         Compare the last step into Done on up to 10 recently updated Jira items.
         Only matching transitions count. Workflow assignment and approval stay
@@ -88,7 +88,8 @@ export function Rehearsal({
         {result && (
           <>
             <strong>
-              {blocked} would block · {retained} retained · {unknown} unverified
+              {blocked} blocked by proposal · {retained} retained · {unknown}{" "}
+              unverified
             </strong>
             {result.map((r) => (
               <div className="recentEdge" key={r.key}>
