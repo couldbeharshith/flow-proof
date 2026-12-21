@@ -1,4 +1,40 @@
 import { test, expect } from "bun:test";
+import { comparePaths } from "../src/comparePaths";
+import { testDefaults } from "../src/model";
+
+test("path comparison freezes the first cohort and ignores reported results", () => {
+  const evidence = (reviewed: boolean, seed: number) =>
+    JSON.stringify({
+      format: "FlowProof/1",
+      settings: {
+        ...testDefaults,
+        seed,
+        count: 5,
+        plan: {
+          controls: 2,
+          paths: [{ names: ["Begin", "End"], reviewed }],
+        },
+      },
+      after: 900,
+    });
+  const before = evidence(false, 20),
+    after = evidence(true, 30);
+  const result = comparePaths(before, after);
+  expect(result.seed).toBe(20);
+  expect(result.baseline.bypasses).toBe(5);
+  expect(result.repaired.bypasses).toBe(4);
+  expect(result.resolved).toBe(1);
+  expect(result.introduced).toBe(0);
+  expect(result.withIndependentReview.bypasses).toBe(0);
+  expect(comparePaths(after, before).introduced).toBe(1);
+  expect(() => comparePaths(before, "{}")).toThrow();
+  expect(() =>
+    comparePaths(
+      before,
+      after.replace('"reviewed":true', '"reviewed":"false"'),
+    ),
+  ).toThrow();
+});
 import {
   edit,
   changes,

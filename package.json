@@ -2,6 +2,7 @@
   "name": "flowproof",
   "private": true,
   "scripts": {
+    "compare:paths": "bun scripts/compare-paths.ts",
     "check:jira": "bun scripts/check-jira.ts",
     "check:workflow": "bun scripts/check-workflow.ts",
     "build": "tsc --noEmit && vite build web --base ./ && vite build automation --base ./",
