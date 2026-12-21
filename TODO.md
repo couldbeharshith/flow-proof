@@ -2,6 +2,17 @@
 
 Read AGENTS.md first. The product is pre-deployment Jira workflow testing with live evidence and narrowly scoped protection. The earlier auditing-only release and Settlement film are superseded. No fixtures or preselected policies ship in the installation. Test cases are generated after the user supplies a policy or imports a workflow. No public submission or distribution of footage is authorized.
 
+## Launch review
+
+- [x] App 1e5c0b9 preserves the controls version across regression exports and mixed libraries. Staging 2.23.0 and production 2.20.0 served index-DdLIgCJv.js. Both reopened REL-8 with the author approval visible. A clean local preview of the built app loaded production evidence and exported a v2 check. The existing Jira library was at 24 checks and was left intact. Older v1 checks may require re-export from saved evidence. No new limited-account retest for this patch.
+- [x] Production 2.19.0 recording on imported FPAY paths with the deployment profile, seed 718857, scenario 8, risk 70. Generated release authorized at event four, held with independent review, authorized again if protection started at five. Rovo and live external MCP used the same model. The 1,000 generated cases had 908 baseline failures and zero with guards. No holds among 26 valid controls. REST access, validators and live trigger behavior are separate from modeled approvals. Native Jira did not deploy code. The final receipt is a read of earlier FPAY-28/29 activity.
+- [x] External Forge MCP replay-scenario, compare-workflows and suggest-policy-fix matched the run. CLI check:workflow with mask 6 regressed at event 4 (exit 1). Mask 7 passed the modeled expectation with unresolved live checks (exit 2). Verified TypeScript, 37 tests with 1,591 assertions, Forge lint and UI at 1320/832/390.
+- [x] Launch supersedes Decision. Keep the silent master separate from the temporary narrated review. The initial two 4:03 draft reviews scored 9.42 and 9.34. Adding the opening split and MCP/CLI fields raised the 4:21 scores to 9.46 and 9.48.
+
+- [x] Latest private 4:24.37 Launch cut and app 1e5c0b9 received 9.50 (9.6 / 9.5 / 9.6 / 9.3 / 9.5) and 9.52 (9.7 / 9.4 / 9.2 / 9.6 / 9.7), mean 9.51. These are internal reviews. One reviewer independently reproduced the generated counts locally. Neither reviewer authenticated MCP. Controls cover timely authorized review on reviewed routes, one delivery and an internal destination.
+- [x] Full decode of FlowProof-demo-Launch-Silent.mp4 and FlowProof-demo-Launch-Draft.mp4 at 1080p30. Silent master has no audio. Draft peak −2.8 dB, 64 ordered nonoverlapping cues in FlowProof-demo-Launch-Draft.srt. The draft uses free offline Zira and original quiet music. No ElevenLabs requests in this round.
+- [ ] Owner approval of this cut before final voice synthesis. Keep the silent master for remastering. No publication authorized.
+
 ## Current judge walkthrough
 
 1. Select **Choose Jira workflow**, import a visible workflow with a completion path, select a required intermediate review stage and choose the automation effects to model. Use **Test these paths** with the current version. Select a policy and enter non-sensitive text. No data is preselected in an installation.
@@ -24,7 +35,7 @@ Read AGENTS.md first. The product is pre-deployment Jira workflow testing with l
 - [x] Production timing run in Chrome on FPAY, using one warmed issue tab and a configured comparison. Opening ten native issue histories sequentially and reading their latest transitions took 38,532 ms (4523, 3633, 3868, 4266, 3204, 3797, 4180, 3657, 3771, 3629). Clicking Check completions through first rendered results took 1,430 ms and all ten rows matched. The added REST oracle verified each edge and classification independently. The film now reports this single comparison at 1:49. Different order, concurrency, cache or network conditions can change timings. This does not measure a human or compare every Jira reporting option.
 
 - [x] The independent reviewer assessed app 3196d75, timing footage and the checks in ef181fa at 9.46/10 (implementation 9.6, design 9.4, potential impact 9.6, innovation 9.2, presentation 9.5). The reviewer inspected the recorded evidence without signing in. A second run of the optional measurement and changelog checks on production matched the same ten results in 42,882 ms versus 1,891 ms. The first attempt at reproducing the measurement stalled on native History load. The helper now warms the issue tab and retries opening History once. Measurement and REST additions ran in the existing production frame after the full browser suite.
-- [ ] Validate on another independently managed workflow before generalizing the benchmark. Neither existing session could open the judge site without another sign-in. Both timing runs used the same ten FPAY items. The internal 9.5 target remains open.
+- [ ] Validate on another independently managed workflow before generalizing the benchmark. Neither existing session could open the judge site without another sign-in. Both timing runs used the same ten FPAY items. See the later Launch review for the updated internal assessment.
 
 ## Watch release evidence
 
