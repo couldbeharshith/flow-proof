@@ -226,6 +226,7 @@ export async function versions(
       } catch {
         throw Error("Could not commit. Refresh history before retrying.");
       }
+      latest = { index, data };
       await kvs.set(key + "latest", num).catch(() => {});
     }
   }

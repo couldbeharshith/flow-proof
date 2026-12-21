@@ -5,12 +5,14 @@ import { requireFinalReview, inspect, type Workflow } from "../src/model";
 import { automation, paths } from "../src/import";
 import { invoke } from "./main";
 export function Studio({
+  initial,
   apply,
 }: {
+  initial?: { workflow: Workflow; review: string };
   apply: (plan: import("../src/import").Plan) => void;
 }) {
-  const [workflow, load] = useState<Workflow>(),
-    [review, pick] = useState(""),
+  const [workflow, load] = useState<Workflow | undefined>(initial?.workflow),
+    [review, pick] = useState(initial?.review ?? ""),
     [error, show] = useState(""),
     [name, set] = useState(""),
     [list, options] = useState<string[]>([]),

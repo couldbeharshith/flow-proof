@@ -97,7 +97,9 @@ export function changes(left: Raw, right: Raw) {
     list.push({
       key,
       label: (y?.name ?? x?.name ?? key) + (fields ? " · " + fields : ""),
-      before: describe(left, key, x),
+      before:
+        (x?.name && y?.name && x.name !== y.name ? x.name + " · " : "") +
+        describe(left, key, x),
       after: describe(right, key, y),
       kind: !x ? "Added" : !y ? "Removed" : "Changed",
     });

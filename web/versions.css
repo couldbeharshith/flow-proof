@@ -1,0 +1,234 @@
+.vc {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vc section {
+  padding: 23px;
+  min-width: 0;
+  align-self: start;
+}
+.vtitle,
+.vbar,
+.vtools,
+.vrow,
+.vc h3,
+.versionRoutes > div,
+.versionRoutes span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.vtitle,
+.vbar {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.vbar h2 {
+  flex: 1;
+  min-width: 180px;
+}
+.vbar > span,
+.vc small,
+.vchange span {
+  color: #586881;
+  font-size: 13px;
+}
+.vc h1,
+.vc h2,
+.vc p {
+  margin: 0;
+}
+.vc h3 {
+  font-size: 15px;
+  margin: 22px 0 12px;
+}
+.vc h3 small {
+  font-weight: 400;
+  margin-left: auto;
+}
+.vc p {
+  line-height: 1.55;
+  color: #556279;
+  margin: 10px 0 16px;
+}
+.vc .vrow {
+  align-items: flex-end;
+}
+.vc label {
+  display: grid;
+  gap: 7px;
+  flex: 1;
+  min-width: min(155px, 100%);
+  font-weight: 550;
+  font-size: 13px;
+  margin: 0;
+}
+.vc select,
+.vc input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 39px;
+  margin: 0;
+  font-weight: 400;
+  padding: 0 10px;
+}
+.vstart {
+  max-width: 830px;
+}
+.vstart > svg {
+  color: var(--purple);
+  margin-bottom: 18px;
+}
+.vgrid {
+  display: grid;
+  grid-template-columns: minmax(240px, 28%) minmax(0, 1fr);
+  gap: 20px;
+}
+.vlog .vrow {
+  align-items: center;
+  margin-bottom: 12px;
+}
+.vlog select {
+  flex: 1;
+}
+.vlog button {
+  justify-content: start;
+  width: 100%;
+  text-align: left;
+  align-items: flex-start;
+}
+.vlog button span {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+  line-height: 1.4;
+  min-width: 0;
+}
+.vlog button.picked {
+  background: #efedff;
+  color: #4335bf;
+}
+.vlog button + button {
+  margin-top: 5px;
+}
+.vlog button small {
+  font-weight: 400;
+  font-size: 12px;
+}
+.vtools {
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+  gap: 5px;
+}
+.vtools button {
+  padding: 8px 9px;
+}
+.vtools button:hover,
+.vlog button:hover {
+  background: #f1f3fa;
+}
+.vc form {
+  padding: 18px;
+  border-radius: 10px;
+  background: #f5f6fc;
+  margin: 16px 0;
+}
+.vc form h3 {
+  margin-top: 0;
+}
+.vc form .vrow,
+.vselect {
+  margin-top: 16px;
+}
+.vc label.vremove {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+}
+.vc .vremove input {
+  width: 16px;
+  height: 16px;
+}
+.vc [role="status"],
+.vc [role="alert"] {
+  padding: 12px;
+  background: #fff5d7;
+  border-radius: 8px;
+  color: #623e00;
+}
+.versionRoutes {
+  margin: 8px 0 16px;
+  border: 1px solid #dfe4ef;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.versionRoutes > div {
+  padding: 13px;
+  background: #fafbfe;
+}
+.versionRoutes > div + div {
+  border-top: 1px solid #e5e9f2;
+}
+.versionRoutes span b {
+  background: white;
+  border: 1px solid #d7ddeb;
+  padding: 6px 11px;
+  border-radius: 7px;
+  font-weight: 550;
+}
+.versionRoutes small {
+  margin-left: auto;
+  color: #146651;
+}
+.versionRoutes .skip {
+  background: #fff3f0;
+}
+.versionRoutes .skip small,
+.vchange span {
+  color: #a92d31;
+}
+.vchange {
+  display: grid;
+  gap: 8px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.vchange strong {
+  color: #146651;
+  font-weight: 550;
+}
+@media (max-width: 830px) {
+  .vgrid {
+    grid-template-columns: 1fr;
+  }
+  .vlog {
+    max-height: 320px;
+    overflow: auto;
+  }
+  .vc section {
+    padding: 16px;
+  }
+  .vc form {
+    padding: 12px;
+  }
+}
+.vc .deltaNote p {
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-weight: 550;
+  background: #f2f5fb;
+  margin: 8px 0;
+}
+.vc .deltaNote .bad {
+  color: #9c3219;
+  background: #ffefe9;
+}
+.vc .deltaNote .good {
+  color: #16614c;
+  background: #e6f8ee;
+}

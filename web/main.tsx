@@ -1,3 +1,5 @@
+import { Versions } from "./Versions";
+import { GitBranch } from "lucide-react";
 import { WatchProvider } from "./Monitor";
 import { Testing } from "./Testing";
 import { SuiteSetup } from "./SuiteSetup";
@@ -35,6 +37,7 @@ const tabs = [
   "Workflow paths",
   "Work item",
   "Workflow tests",
+  "Versions",
 ];
 function Evidence({ issue }: { issue: string }) {
   const [result, set] = useState<{
@@ -81,6 +84,10 @@ function Evidence({ issue }: { issue: string }) {
   );
 }
 function App() {
+  const [version, checkout] = useState<{
+    workflow: import("../src/model").Workflow;
+    review: string;
+  }>();
   const [launchId, launch] = useState(0);
   const [plan, attach] = useState<Plan>(),
     [suite, runSuite] = useState<Settings>();
@@ -104,9 +111,15 @@ function App() {
           FlowProof
         </strong>
         <nav aria-label="FlowProof">
-          {[3, 1, 0, 2].map((i) => {
+          {[3, 4, 1, 0, 2].map((i) => {
             const t = tabs[i];
-            const Icon = [History, Network, ShieldCheck, FlaskConical][i];
+            const Icon = [
+              History,
+              Network,
+              ShieldCheck,
+              FlaskConical,
+              GitBranch,
+            ][i];
             return (
               <button
                 key={t}
@@ -153,6 +166,15 @@ function App() {
               />
             )}
           </div>
+          <div hidden={page !== 4}>
+            <Versions
+              test={(workflow, review) => {
+                checkout({ workflow, review });
+                go(1);
+                window.scrollTo(0, 0);
+              }}
+            />
+          </div>
           <div hidden={page !== 0}>
             <Backtest inspect={open} />
           </div>
@@ -163,6 +185,8 @@ function App() {
               closer review.
             </p>
             <Studio
+              key={JSON.stringify(version)}
+              initial={version}
               apply={(p) => {
                 attach(p);
                 runSuite(undefined);
