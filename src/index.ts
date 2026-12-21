@@ -1,3 +1,4 @@
+import { versions } from "./versionStore";
 import { watch, recheck, type Watch } from "./watch";
 import { decodeWorkflow } from "./workflow";
 import { importChecks, exportChecks } from "./regression";
@@ -582,13 +583,11 @@ resolver.define("monitor", async ({ context, payload }) => {
   if (typeof source.id !== "string" || !/^[-a-zA-Z0-9]{1,100}$/.test(source.id))
     throw Error("Invalid workflow identifier");
   const data = await json(
-    await api
-      .asUser()
-      .requestJira(route`/rest/api/3/workflows`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ workflowIds: [source.id] }),
-      }),
+    await api.asUser().requestJira(route`/rest/api/3/workflows`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workflowIds: [source.id] }),
+    }),
   );
   const workflow = decodeWorkflow(data);
   const contract = payload.start
@@ -649,6 +648,9 @@ resolver.define("shareRun", async ({ payload }) => {
 });
 resolver.define("history", ({ payload }) => protect(payload.key, true));
 resolver.define("protect", ({ payload }) => protect(payload.key));
+resolver.define("versions", async ({ payload, context }) =>
+  versions(payload, context.accountId ?? ""),
+);
 export const handler = resolver.getDefinitions();
 export const processPayment = async ({ issueKey }: { issueKey: string }) => {
   const receipt = await protect(issueKey);
