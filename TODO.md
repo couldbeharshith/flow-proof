@@ -2,7 +2,17 @@
 
 Read AGENTS.md first. The product is pre-deployment Jira workflow testing with live evidence and narrowly scoped protection. The earlier auditing-only release and Settlement film are superseded. No fixtures or preselected policies ship in the installation. Test cases are generated after the user supplies a policy or imports a workflow. No public submission or distribution of footage is authorized.
 
-## Launch review
+## Workflow version control and Versions film
+
+- [x] Production app 3eef425, staging 2.25.0 and production 2.21.0. Shared Jira admin history, branch and tag creation, transition edits, diffs, tests from revisions, merge preview with conflict resolution, revert commits and Jira-validated copies. Preserved existing suites and active configurations.
+- [x] Staging exercised baseline, branch, edit, merge, revert, Jira copy, tag and a divergent merge through v10. Fixed the initial-save readback between 2.24 and 2.25. Rechecked baseline, branch, bypass and workflow tests on 2.25. Production saved v1, branched v2, introduced Fast track in v3, redirected it in v4 and merged to v5. Independently checked the restored copy through Jira REST. Both entry routes lead to In Progress and no schemes reference the copy. Original transitions unchanged. Leave the FPAY test workflows unassigned.
+- [x] Production history, gate replay, completion, Graph, disclosure and workflow smoke checks passed with both admin and limited logins. Rovo investigated REL-3, the external MCP replay returned seed 207163 and event 3. The local regression command exited 1 without independent review and 2 with manual checks pending. No new RaceGuard write. All eight production read-only MCP tools returned structured responses. The independent judge site was not reverified for this release.
+- [x] 9d17008 adds compare:paths. 41 tests with 1,619 assertions, three UI layouts, type check and build. Production v3 had 802 modeled failures across all risks. On the original 1,000 generated inputs, v3 → v4 sampled route replacement took approval bypasses from 511 to 450 with none introduced. Independent approval then reduced them to zero and held none of 37 valid v4 controls. A fresh Studio run with the same seed on v4 generated a different cohort with 453 approval failures. Do not compare that as identical inputs or extrapolate prevention rates.
+- [x] Private FlowProof-demo-Versions-Silent.mp4 rendered first. FlowProof-demo-Versions-Draft.mp4 adds free offline Zira, original music and burned captions. Both decoded at 1080p30 for 2:56.80. Draft peak −2.8 dB, 40 ordered SRT cues. Internal reviews of 9d17008 improved from 9.16 and 9.28 on the first cut to 9.50 and 9.52 after the controlled retest and Rovo follow-up. Both reviewers independently reproduced the counts.
+- [x] Production on the separate unassigned copy blocked conflicting transition names until a resolution was chosen. Verified two-parent merge v5, revert v6 and tag v7. The limited account had FPAY browse access and neither admin permission. Opening the original workflow in Versions returned HTTP 403 and displayed no history. Local resolver tests separately cover access revocation and concurrent baseline creation.
+- [ ] Owner review of Versions draft before any ElevenLabs synthesis. No submission or public upload.
+
+## Launch review (superseded)
 
 - [x] App 1e5c0b9 preserves the controls version across regression exports and mixed libraries. Staging 2.23.0 and production 2.20.0 served index-DdLIgCJv.js. Both reopened REL-8 with the author approval visible. A clean local preview of the built app loaded production evidence and exported a v2 check. The existing Jira library was at 24 checks and was left intact. Older v1 checks may require re-export from saved evidence. No new limited-account retest for this patch.
 - [x] Production 2.19.0 recording on imported FPAY paths with the deployment profile, seed 718857, scenario 8, risk 70. Generated release authorized at event four, held with independent review, authorized again if protection started at five. Rovo and live external MCP used the same model. The 1,000 generated cases had 908 baseline failures and zero with guards. No holds among 26 valid controls. REST access, validators and live trigger behavior are separate from modeled approvals. Native Jira did not deploy code. The final receipt is a read of earlier FPAY-28/29 activity.
@@ -11,7 +21,7 @@ Read AGENTS.md first. The product is pre-deployment Jira workflow testing with l
 
 - [x] Latest private 4:24.37 Launch cut and app 1e5c0b9 received 9.50 (9.6 / 9.5 / 9.6 / 9.3 / 9.5) and 9.52 (9.7 / 9.4 / 9.2 / 9.6 / 9.7), mean 9.51. These are internal reviews. One reviewer independently reproduced the generated counts locally. Neither reviewer authenticated MCP. Controls cover timely authorized review on reviewed routes, one delivery and an internal destination.
 - [x] Full decode of FlowProof-demo-Launch-Silent.mp4 and FlowProof-demo-Launch-Draft.mp4 at 1080p30. Silent master has no audio. Draft peak −2.8 dB, 64 ordered nonoverlapping cues in FlowProof-demo-Launch-Draft.srt. The draft uses free offline Zira and original quiet music. No ElevenLabs requests in this round.
-- [ ] Owner approval of this cut before final voice synthesis. Keep the silent master for remastering. No publication authorized.
+- Superseded by Versions. Keep the previous masters private.
 
 ## Current judge walkthrough
 
