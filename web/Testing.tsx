@@ -124,7 +124,7 @@ export function Testing({
         prompt:
           "Investigate FlowProof runId " +
           runId +
-          " with investigate-payment. Use selectedFirstDifference for the first change. If null, the traces match. Cite selected trace events. Explain the selected fork separately from the suite, which starts at event one. Compare original and proposed failure counts. Recommend the smallest guard set. Never apply changes.",
+          " with investigate-payment. Start with selectedVerdict exactly as returned. Use only selectedTrace and selectedProposal for this case. Then report suiteVerdict separately and recommend the smallest guard set for the suite. Never apply changes.",
       });
       setChatError("");
     } catch {

@@ -10,7 +10,7 @@ import { assess, snapshot } from "./evidence";
 import { journey, type Stage } from "./backtest";
 import type { Workflow } from "./model";
 import Resolver from "@forge/resolver";
-import { firstDifference, gate, impact, minimize } from "./decision";
+import { explainFork, gate, impact, minimize } from "./decision";
 import { defaults, labels, descriptor } from "./profiles";
 import type { Settings } from "./model";
 import {
@@ -727,6 +727,7 @@ export async function investigate(input: {
     changed?: number | null,
   ) {
     const steps = replay(c, settings, guard, start, baseline).slice(0, end);
+    const firstFailure = steps.findIndex((step) => step.fail !== undefined);
     return steps
       .map((s, i) => ({ ...s, event: i + 1 }))
       .filter(
@@ -734,18 +735,24 @@ export async function investigate(input: {
           i < 4 ||
           i === steps.length - 1 ||
           i === start ||
+          i === firstFailure ||
           i + 1 === changed ||
           (steps.findIndex((v) => v.title === s.title) === i &&
             s.actor !== "Workflow"),
       )
-      .filter((v, i) => i < 11 || v.event === changed);
+      .filter(
+        (v, i) => i < 11 || v.event === changed || v.event === firstFailure + 1,
+      );
   }
   const original = selected ? replay(selected, settings, baseline) : [];
   const candidate = selected
     ? replay(selected, settings, proposed, fork, baseline)
     : [];
-  const difference = firstDifference(original, candidate);
+  const verdict = explainFork(original, candidate, fork);
+  const difference = verdict.difference;
   return {
+    selectedVerdict: selected ? verdict.summary : undefined,
+    suiteVerdict: `Separate simulation from event 1 across ${cases.length} scenarios. Baseline failures: ${before.failed}. Proposed failures: ${proposalRun.failed}.`,
     ...gate(settings, failures(proposed)),
     impact: impact(before, proposalRun),
     selectedFirstDifference: difference,
@@ -773,10 +780,8 @@ export async function investigate(input: {
     selectedProposal: selected
       ? evidence(selected, proposed, undefined, fork, difference)
       : [],
-    selectedProposalStillFails: selected
-      ? candidate.some((step) => step.fail !== undefined)
-      : undefined,
-    correctedTrace: selected ? evidence(selected, mask) : [],
+    selectedProposalStillFails: selected ? verdict.stillFails : undefined,
+    correctedTrace: selected && fork === 0 ? evidence(selected, mask) : [],
     settings: {
       profile: settings.profile,
       reviewer: settings.reviewer,
@@ -794,7 +799,8 @@ export async function investigate(input: {
       minimumDeliveries: f.example
         ? minimize(settings, f.example, baseline, i)?.deliveries
         : undefined,
-      trace: f.example ? evidence(f.example, baseline, f.length) : [],
+      trace:
+        f.example && fork === 0 ? evidence(f.example, baseline, f.length) : [],
     })),
     suggestions: guards.filter((_, i) => mask & (1 << i)),
     remaining: failures(mask),

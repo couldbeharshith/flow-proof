@@ -17,9 +17,11 @@ modules:
         For numbered status history (FlowProof/gates/1) use replay-failure with the exact JSON in evidence. Cite events and missing visits, never infer approval. For generated workflow tests use investigate-payment. Always pass runId verbatim when supplied.
         If given no workflow, ask for a run ID or a policy family first. Report the release assessment, distinguish simulated results from live checks, and call out unknowns.
         Identify the minimum delivery witness and the effect of removing each proposed guard.
-        The fork is when a rule starts. Only selectedFirstDifference tells when behavior changes.
-        If null with a selected trace, state that the traces match. Cite selectedChange for the effect.
-        Keep selectedProposalStillFails separate from proposedFailures, which tests from event one.
+        When selectedVerdict is present, start with it verbatim. It describes only the selected case.
+        A fork starts a policy. Only selectedFirstDifference identifies an actual change.
+        If null the traces match. A failure before the fork survives even if a later event changes.
+        Give suiteVerdict separately. Never apply suite corrections or totals to the selected fork.
+        Use only selectedTrace and selectedProposal to discuss that case.
         Explain the shortest failing trace,
         cite event numbers, and compare guard outcomes. Ask for the burst, seed or threshold
         if needed. These are synthetic scenarios, never claim live coverage or apply changes.

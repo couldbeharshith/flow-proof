@@ -219,8 +219,69 @@ test("edits after approval and project restrictions stop writes", async () => {
   expect(created).toBe(0);
 });
 
-import { testDefaults, run } from "../src/model";
+import { testDefaults, run, replay, generate } from "../src/model";
+import { explainFork } from "../src/decision";
+import { defaults } from "../src/profiles";
 import { exportChecks, examples } from "../src/regression";
+test("Rovo separates a late fork from event-one corrections", async () => {
+  const { investigate } = await import("../src/index");
+  const settings = {
+    ...testDefaults,
+    ...defaults("deploy"),
+    seed: 207163,
+    plan: {
+      name: "Private workflow",
+      paths: [
+        { reviewed: false, names: ["Confidential", "Done"] },
+        { reviewed: true, names: ["Open", "Review", "Done"] },
+      ],
+      controls: 2 as const,
+      unknown: [],
+      create: true,
+      copy: true,
+    },
+  };
+  const check = async (fork: number, scenario = 3, baseline = 0) =>
+    investigate({
+      runId: await call("shareRun", {
+        settings,
+        scenario,
+        baseline,
+        mask: 7,
+        fork,
+      }),
+    });
+  const late = await check(3);
+  expect(late.selectedTrace).toEqual(late.selectedProposal);
+  expect(late.selectedFirstDifference).toBeNull();
+  expect(late.selectedProposalStillFails).toBe(true);
+  expect(late.selectedVerdict).toContain(
+    "event 4 is too late to change event 3",
+  );
+  expect(late.selectedVerdict).toContain("No event changed");
+  expect(late.suiteVerdict).toContain("Proposed failures: 0");
+  expect(late.correctedTrace).toEqual([]);
+  expect(late.findings.every((f) => !f.trace.length)).toBe(true);
+  expect(JSON.stringify(late)).not.toContain("Confidential");
+  const timely = await check(2);
+  expect(timely.selectedFirstDifference).toBe(3);
+  expect(timely.selectedProposalStillFails).toBe(false);
+  expect(timely.selectedVerdict).toContain("Held for review");
+  const safe = await check(3, 2, 1);
+  expect(safe.selectedFirstDifference).toBeNull();
+  expect(safe.selectedProposalStillFails).toBe(false);
+  expect(safe.selectedVerdict).not.toContain("too late");
+  const burst = { ...generate(settings)[2], deliveries: 5 };
+  const mixed = explainFork(
+    replay(burst, settings, 4),
+    replay(burst, settings, 7, 3, 4),
+    3,
+  );
+  expect(mixed.stillFails).toBe(true);
+  expect(mixed.difference).toBe(7);
+  expect(mixed.summary).toContain("too late to change event 3");
+  expect(mixed.summary).toContain("Duplicate suppressed");
+});
 test("shared agent actions use imported cases and saved checks omit Jira text", async () => {
   const { comparePolicies, suggestFix, investigate } =
     await import("../src/index");

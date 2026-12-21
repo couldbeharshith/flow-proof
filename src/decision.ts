@@ -134,6 +134,28 @@ export function firstDifference(a: Step[], b: Step[]) {
   }
   return null;
 }
+export function explainFork(original: Step[], candidate: Step[], fork: number) {
+  const difference = firstDifference(original, candidate);
+  const failure = candidate.findIndex((s) => s.fail !== undefined);
+  const change =
+    difference === null
+      ? "The traces are identical. No event changed."
+      : `First change at event ${difference} from “${original[difference - 1]?.title ?? "Ended"}” to “${candidate[difference - 1]?.title ?? "Ended"}”.`;
+  const outcome =
+    failure < 0
+      ? "The selected proposal has no modeled failure."
+      : `The selected proposal fails at event ${failure + 1} (“${candidate[failure].title}”, ${candidate[failure].detail}).`;
+  const timing =
+    failure >= 0 && failure < fork
+      ? `The fork at event ${fork + 1} is too late to change event ${failure + 1}. Earlier events are preserved.`
+      : `The proposed guards start at event ${fork + 1}.`;
+  return {
+    difference,
+    stillFails: failure >= 0,
+    summary: [outcome, timing, change].join(" "),
+  };
+}
+
 export function eventState(trace: Step[], pos: number) {
   const active = trace.slice(0, pos + 1);
   return [
