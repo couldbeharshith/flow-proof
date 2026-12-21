@@ -46,7 +46,8 @@ mock.module("@forge/resolver", () => ({
 }));
 const call = (name: string, payload: object = { key: "FPAY-21" }) =>
   handlers.get(name)!({ payload, context: { accountId: "reviewer" } });
-let allowed = true,
+let admin = false,
+  allowed = true,
   rejectCode = 0,
   coedit = false,
   status = 200,
@@ -70,7 +71,24 @@ async function requestJira(path: string, options?: { body: string }) {
   if (status !== 200) return new Response("", { status });
   if (path.includes("/mypermissions"))
     return Response.json({
-      permissions: { CREATE_ISSUES: { havePermission: allowed } },
+      permissions: {
+        CREATE_ISSUES: { havePermission: allowed },
+        ADMINISTER: { havePermission: admin },
+      },
+    });
+  if (path.endsWith("/workflows"))
+    return Response.json({
+      statuses: [{ statusReference: "1", name: "Open" }],
+      workflows: [
+        {
+          id: "workflow-1",
+          name: "Release",
+          statuses: [{ statusReference: "1" }],
+          transitions: [
+            { id: "10", type: "INITIAL", toStatusReference: "1", links: [] },
+          ],
+        },
+      ],
     });
   if (path.includes("/changelog"))
     return Response.json({
@@ -111,6 +129,7 @@ mock.module("@forge/api", () => ({
 const { processPayment } = await import("../src/index");
 beforeEach(() => {
   data.clear();
+  admin = false;
   allowed = true;
   rejectCode = 0;
   coedit = false;
@@ -119,6 +138,30 @@ beforeEach(() => {
   changed = false;
   status = 200;
   matchCount = 1;
+});
+test("history rechecks admin access and rejects competing baseline commits", async () => {
+  const request = { id: "workflow-1" };
+  admin = true;
+  const { revision } = await call("versions", request);
+  const capture = () =>
+    call("versions", {
+      ...request,
+      revision,
+      op: "capture",
+      tip: 0,
+      message: "Review",
+    });
+  const results = await Promise.allSettled([capture(), capture()]);
+  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  await expect(capture()).rejects.toThrow("Refresh");
+  data.delete("vc2:workflow-1:latest");
+  expect((await call("versions", request)).heads.main).toBe(1);
+  admin = false;
+  for (const op of ["read", "branch", "copy", "merge"])
+    await expect(call("versions", { ...request, op })).rejects.toThrow(
+      "administration",
+    );
+  expect(data.size).toBe(1);
 });
 test("transition edits and missing permissions never reserve a write", async () => {
   coedit = true;
