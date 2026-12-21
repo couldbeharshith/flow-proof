@@ -127,3 +127,38 @@ test("saved checks and bounded MCP outputs preserve original imported suite inpu
     );
   }
 });
+test("mixed check bundles retain each route generator and the first failed event", () => {
+  const plan = {
+    name: "Release",
+    paths: Array.from({ length: 5 }, () => ({
+      names: ["Start", "Review", "Done"],
+      reviewed: true,
+    })),
+    create: true,
+    copy: true,
+    unknown: [],
+  };
+  const legacy = regression({ ...sample, plan }, 8, "Hold for review", 7);
+  const current = regression(
+    { ...sample, plan: { ...plan, controls: 2 } },
+    8,
+    "Hold for review",
+    7,
+  );
+  const saved = exportChecks([legacy, current]);
+  const [first, second] = importChecks(saved);
+  expect(generate(first.settings)[7]).toEqual(generate(legacy.settings)[7]);
+  expect(generate(second.settings)[7]).toEqual(generate(current.settings)[7]);
+  expect(evaluateCase(second, 6)).toMatchObject({
+    event: 4,
+    status: "Regressed",
+  });
+  expect(evaluateCase(second, 7)).toMatchObject({
+    after: true,
+    status: "Unverified",
+  });
+  const broken = JSON.parse(saved);
+  delete broken.checks[1].routes.controls;
+  expect(() => importChecks(JSON.stringify(broken))).toThrow();
+  expect(() => importChecks(saved.replace("checks/2", "checks/1"))).toThrow();
+});

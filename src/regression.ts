@@ -104,8 +104,9 @@ export const checkLimit = 24;
 export function exportChecks(rows: Regression[]) {
   if (!rows.length || rows.length > checkLimit)
     throw Error("Invalid check count");
+  const versioned = rows.some((r) => r.settings.plan?.controls === 2);
   return JSON.stringify({
-    format: "FlowProof/checks/1",
+    format: versioned ? "FlowProof/checks/2" : "FlowProof/checks/1",
     checks: rows.map((r) => {
       const { settings: s, ...item } = regression(
         r.settings,
@@ -119,6 +120,7 @@ export function exportChecks(rows: Regression[]) {
         policy,
         routes: plan
           ? {
+              controls: versioned ? (plan.controls ?? 1) : undefined,
               create: plan.create,
               copy: plan.copy,
               paths: plan.paths.map((p) => [p.names.length, p.reviewed]),
@@ -135,7 +137,8 @@ export function importChecks(text: string): Regression[] {
   if (text.length > 250000) return bad();
   const input = JSON.parse(text);
   if (
-    input?.format !== "FlowProof/checks/1" ||
+    (input?.format !== "FlowProof/checks/1" &&
+      input?.format !== "FlowProof/checks/2") ||
     !Array.isArray(input.checks) ||
     !input.checks.length ||
     input.checks.length > checkLimit
@@ -147,6 +150,12 @@ export function importChecks(text: string): Regression[] {
     let plan;
     if (routes !== undefined) {
       if (
+        input.format === "FlowProof/checks/2"
+          ? ![1, 2].includes(routes?.controls)
+          : routes?.controls !== undefined
+      )
+        return bad();
+      if (
         !Array.isArray(routes.paths) ||
         !routes.paths.length ||
         routes.paths.length > 200 ||
@@ -155,6 +164,7 @@ export function importChecks(text: string): Regression[] {
       )
         return bad();
       plan = {
+        controls: routes.controls === 2 ? (2 as const) : undefined,
         name: "Saved Jira paths",
         unknown: ["Transition rules and destination access"],
         create: routes.create,
